@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "hl build && tsc && vite build",
+		"build": "tsc && vite build",
 		"typecheck": "tsc"
 	},
 	"dependencies": {
