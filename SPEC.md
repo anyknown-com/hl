@@ -183,11 +183,11 @@ Rules:
 
 ## Lookup
 
-`builtAt` is the commit time of the last git commit that touches the catalog directory, in ISO 8601 UTC.
+`builtAt` is the commit time of the last git commit that touches the catalog directory, in ISO 8601 UTC. Before any commit touches it, `builtAt` is the time of the build.
 
 - `hl build` reads it with `git log -1 --format=%cI -- <catalog>`.
 - `hl build --built-at <time>` overrides it.
-- So a build of the same commit always gives the same bytes.
+- So once the catalog is committed, a build of the same commit always gives the same bytes.
 
 The client looks up a key in this order:
 

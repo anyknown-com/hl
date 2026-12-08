@@ -23,7 +23,7 @@ Text(L.Home.inbox(count: 3)) // "3 messages"
 
 ## Quick start
 
-You need Node 22 or later and a git repository.
+You need Node 22 or later.
 
 ### 1. Install
 
@@ -76,14 +76,13 @@ npx hl check
 
 It prints one line per problem: a syntax error, a missing key, an extra key, or arguments that differ from the source. It prints nothing when the catalog is clean.
 
-### 4. Commit, then build
+### 4. Build
 
 ```sh
-git add hl.config.json catalog && git commit -m "Add hl catalog"
 npx hl build
 ```
 
-`hl build` stamps each bundle with the time of the last commit that touched the catalog. So two builds of one commit give the same bytes. It writes:
+`hl build` stamps each bundle with the time of the last commit that touched the catalog, or with the build time before the first commit. So two builds of one commit give the same bytes. It writes:
 
 | Path | Content |
 | --- | --- |

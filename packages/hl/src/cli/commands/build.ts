@@ -1,4 +1,4 @@
-import { catalogCommitTime } from "../build/catalog-commit-time"
+import { catalogBuiltAt } from "../build/catalog-built-at"
 import { writeTarget } from "../build/write-target"
 import { checkedProject } from "../project/checked-project"
 import { builtAtSchema } from "../schemas"
@@ -9,7 +9,7 @@ export function build(options: CliOptions): void {
 
 	if (project === undefined) return
 
-	const builtAt = builtAtSchema.parse(options.builtAt ?? catalogCommitTime(project.config.catalog))
+	const builtAt = builtAtSchema.parse(options.builtAt ?? catalogBuiltAt(project.config.catalog))
 
 	for (const target of Object.values(project.config.targets)) writeTarget(project, target, builtAt)
 }

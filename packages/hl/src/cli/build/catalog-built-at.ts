@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process"
-import { relative } from "node:path"
 
 const lastCommitTime = (cwd: string) => {
 	try {
@@ -13,12 +12,6 @@ const lastCommitTime = (cwd: string) => {
 	}
 }
 
-export function catalogCommitTime(catalog: string): string {
-	const time = lastCommitTime(catalog)
-
-	if (time === "") {
-		throw new Error(`no commit touches ${relative(process.cwd(), catalog)}; commit it or pass --built-at`)
-	}
-
-	return time
+export function catalogBuiltAt(catalog: string): string {
+	return lastCommitTime(catalog) || new Date().toISOString()
 }

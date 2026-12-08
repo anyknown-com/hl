@@ -121,10 +121,15 @@ describe("hl build", () => {
 		])
 	})
 
-	it("asks for a commit when the catalog is not in git", () => {
+	it("stamps the build time when no commit touches the catalog", () => {
 		const dir = copyFixture()
+		const before = Date.now()
 
-		expect(() => build({ config: join(dir, "hl.config.json") })).toThrow("commit it or pass --built-at")
+		build({ config: join(dir, "hl.config.json") })
+
+		const web = JSON.parse(readFileSync(join(dir, "dist/web/build.json"), "utf8"))
+
+		expect(Date.parse(web.builtAt)).toBeGreaterThanOrEqual(before - 1000)
 	})
 })
 
