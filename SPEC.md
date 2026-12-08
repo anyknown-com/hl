@@ -176,11 +176,15 @@ Remote freshness:
 - The client ignores a remote bundle whose `builtAt` is older than the bundled `builtAt`.
 - The client reads the remote `builtAt` from the manifest.
 - So an old publish or a rollback never replaces text that a newer app build ships.
+- A manifest whose `builtAt` is older than the bundled `builtAt`, or that lacks the current locale, also drops any stored remote copy.
+  - So a rollback reaches users who already have the newer copy.
 
 Argument compatibility:
 
 - The client uses a remote message only if it parses.
-- The client uses a remote message only if its argument names equal the argument names of the bundled source message.
+- The client uses a remote message only if its argument names equal, as a set, those of the first shipped message for that key.
+  - The first shipped message is the bundled message of the current locale, then of the fallback chain, then of the source locale.
+  - `hl check` keeps the argument names of every locale equal to those of the source.
 - Otherwise the client uses the bundled message.
 
 When the meaning of a message changes, give it a new key.
