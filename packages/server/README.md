@@ -217,6 +217,7 @@ Add a rate limiting rule. We use 30 requests per 10 seconds per IP.
 - Open `https://<host>/studio` and log in with GitHub.
 - You can log in if your login is in `ALLOWED_LOGINS` or you are a member of the organization `<owner>`, and you can read `<owner>/<repo>`.
 - If you can push to the repository, you can edit. Otherwise you can only read.
+- **Languages**, above the grid, picks the languages that the grid, the sidebar and the key panel show. The search and the filters look only at those languages. The URL holds the choice, for example `?locales=zh-Hant,en`. The browser keeps your last choice and the sets you save.
 - A session ends after 30 days without use.
 
 ### Agents

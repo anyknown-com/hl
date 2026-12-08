@@ -8,7 +8,19 @@ export const bootSchema = z.object({
 	branch: z.string(),
 })
 
-export const studioFilterSchema = filterSchema.extend({ namespace: z.string().optional() })
+export const studioFilterSchema = filterSchema.omit({ locale: true }).extend({
+	namespace: z.string().optional(),
+	locales: z
+		.string()
+		.transform((value) => value.split(","))
+		.optional(),
+})
+
+export const lastLocalesSchema = z.array(z.string()).optional().catch(undefined)
+
+export const localeSetsSchema = z
+	.array(z.object({ name: z.string(), locales: z.array(z.string()) }))
+	.catch([])
 
 export const savedSchema = z.object({
 	commit: z.string(),

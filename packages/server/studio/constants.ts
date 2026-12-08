@@ -8,6 +8,14 @@ export const OVERSCAN = 4
 
 export const SEARCH_ID = "search"
 
+export const PICKER_ID = "language-picker"
+
+export const SET_NAME_ID = "set-name"
+
+export const LAST_LOCALES_KEY = "hl-studio:locales"
+
+export const LOCALE_SETS_KEY = "hl-studio:locale-sets"
+
 export const STEPS: Record<string, number | undefined> = { ArrowDown: 1, ArrowUp: -1 }
 
 export const MODIFIER = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl "
@@ -31,6 +39,7 @@ export const ICON_PATHS: Record<IconName, string> = {
 	commit: "M1.75 8h3.5M10.75 8h3.5M5.5 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
 	close: "m4.5 4.5 7 7M11.5 4.5l-7 7",
 	alert: "M8 5v3.25M8 10.75v.01M1.75 8a6.25 6.25 0 1 0 12.5 0 6.25 6.25 0 1 0-12.5 0",
+	chevron: "m4.75 6.25 3.25 3.25 3.25-3.25",
 }
 
 export const ARGUMENT_HEAD = /\{\s*[^\s{},#']+\s*(?:\}|,\s*(?:plural|selectordinal|select)\s*,)/y

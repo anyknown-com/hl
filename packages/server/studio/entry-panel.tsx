@@ -10,6 +10,7 @@ import type { Catalog, Draft, Entry, SaveAnswer } from "./types"
 type Props = {
 	entry: Entry
 	catalog: Catalog
+	locales: string[]
 	repo: string
 	canEdit: boolean
 	draft: Draft | undefined
@@ -21,10 +22,21 @@ type Props = {
 	onClose: () => void
 }
 
-export function EntryPanel({ entry, catalog, repo, canEdit, draft, saved, saving, ...actions }: Props) {
+export function EntryPanel({
+	entry,
+	catalog,
+	locales,
+	repo,
+	canEdit,
+	draft,
+	saved,
+	saving,
+	...actions
+}: Props) {
 	const live = draft === undefined ? {} : draftProblems(catalog, entry, draft)
 	const keyIssues = entry.problems.filter((problem) => problemLocale(problem, catalog.locales) === undefined)
-	const others = catalog.locales.filter((locale) => locale !== catalog.source)
+	const visible = (locale: string) => locales.includes(locale) || live[locale] !== undefined
+	const others = catalog.locales.filter((locale) => locale !== catalog.source && visible(locale))
 
 	const problems = (locale: string) => {
 		if (draft === undefined || !catalog.human.includes(locale))
@@ -76,7 +88,7 @@ export function EntryPanel({ entry, catalog, repo, canEdit, draft, saved, saving
 					</p>
 				))}
 				<div class="messages">
-					{message(catalog.source)}
+					{visible(catalog.source) && message(catalog.source)}
 					{others.length > 0 && <h3 class="messages-heading">Translations</h3>}
 					{others.map(message)}
 				</div>

@@ -44,11 +44,16 @@ export function EntryTable({ entries, columns, catalog, selected, drafts, onOpen
 
 	return (
 		<div class="table-scroll" ref={measure} onScroll={scroll} style={{ "--row": `${ROW_REM}rem` }}>
-			<table class="entries" aria-label="Keys" aria-rowcount={entries.length + 1}>
+			<table
+				class="entries"
+				aria-label="Keys"
+				aria-rowcount={entries.length + 1}
+				style={{ "--columns": String(columns.length) }}
+			>
 				<colgroup>
 					<col class="key-column" />
 					{columns.map((locale) => (
-						<col key={locale} class="locale-column" />
+						<col key={locale} />
 					))}
 				</colgroup>
 				<thead>

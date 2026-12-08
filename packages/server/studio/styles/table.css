@@ -104,19 +104,17 @@
 }
 
 .entries {
+	--key-width: 17rem;
+	--locale-width: 15rem;
 	width: 0;
-	min-width: 100%;
+	min-width: max(100%, var(--key-width) + var(--columns) * var(--locale-width));
 	table-layout: fixed;
 	border-collapse: separate;
 	border-spacing: 0;
 }
 
 .key-column {
-	width: 17rem;
-}
-
-.locale-column {
-	width: 15rem;
+	width: var(--key-width);
 }
 
 .entries thead th {
@@ -334,11 +332,8 @@
 		clip-path: inset(50%);
 	}
 
-	.key-column {
-		width: 11.5rem;
-	}
-
-	.locale-column {
-		width: 12.5rem;
+	.entries {
+		--key-width: 11.5rem;
+		--locale-width: 12.5rem;
 	}
 }

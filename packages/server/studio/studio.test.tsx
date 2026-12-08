@@ -23,8 +23,24 @@ const toggle = async (root: HTMLElement, label: string) => {
 	await settle()
 }
 
-const pickLanguage = async (root: HTMLElement, locale: string) => {
-	root.querySelector<HTMLAnchorElement>(`.languages a[href*="locale=${locale}"]`)!.click()
+const codes = (root: HTMLElement, selector: string) =>
+	[...root.querySelectorAll(`${selector} .code`)].map((code) => code.textContent)
+
+const flipLanguage = async (root: HTMLElement, locale: string) => {
+	root.querySelector<HTMLInputElement>(`.choice input[value="${locale}"]`)!.click()
+	await settle()
+}
+
+const chooseSet = async (root: HTMLElement, name: string) => {
+	;[...root.querySelectorAll<HTMLButtonElement>(".set-choose")]
+		.find((button) => button.querySelector(".label")!.textContent === name)!
+		.click()
+	await settle()
+}
+
+const saveSet = async (root: HTMLElement, name: string) => {
+	field<HTMLInputElement>(root, "#set-name").value = name
+	field(root, ".save-set").dispatchEvent(new CustomEvent("submit", { cancelable: true, detail: {} }))
 	await settle()
 }
 
@@ -44,6 +60,7 @@ const open = async (root: HTMLElement, key: string) => {
 
 afterEach(() => {
 	history.replaceState(null, "", "/studio")
+	localStorage.clear()
 	vi.unstubAllGlobals()
 })
 
@@ -63,7 +80,7 @@ describe("studio", () => {
 		expect(field(root, ".count").textContent).toBe("1 of 3 keys")
 	})
 
-	it("filters by missing, stale and check errors, per locale, and keeps the filters in the URL", async () => {
+	it("filters by missing, stale and check errors in the shown languages, and keeps them in the URL", async () => {
 		const root = await mountStudio()
 
 		await toggle(root, "Missing")
@@ -78,22 +95,58 @@ describe("studio", () => {
 		expect(rowKeys(root)).toEqual(["home.title"])
 		expect(location.search).toBe("?errors=true")
 
+		await flipLanguage(root, "fr")
+		expect(rowKeys(root)).toEqual([])
+		expect(location.search).toBe("?locales=en,zh-Hant&errors=true")
+
 		await toggle(root, "Check errors")
 		await toggle(root, "Missing")
-		await pickLanguage(root, "zh-Hant")
 		expect(rowKeys(root)).toEqual([])
-		expect(columns(root)).toEqual(["en", "zh-Hant"])
-		expect(location.search).toBe("?locale=zh-Hant&missing=true")
+		expect(location.search).toBe("?locales=en,zh-Hant&missing=true")
 	})
 
-	it("reads the search and filters from the URL", async () => {
-		history.replaceState(null, "", "/studio?text=home&missing=true&locale=fr")
+	it("reads the search, filters and languages from the URL", async () => {
+		history.replaceState(null, "", "/studio?text=home&missing=true&locales=fr,en")
 
 		const root = await mountStudio()
 
 		expect(rowKeys(root)).toEqual(["home.greeting"])
 		expect(field<HTMLInputElement>(root, "input[type=search]").value).toBe("home")
 		expect(columns(root)).toEqual(["en", "fr"])
+		expect(field(root, ".picker-value").textContent).toBe("en, fr")
+		expect(location.search).toBe("?text=home&locales=en,fr&missing=true")
+	})
+
+	it("shows only the chosen languages in the grid, the sidebar and the panel", async () => {
+		const root = await mountStudio()
+
+		await flipLanguage(root, "en")
+		expect(columns(root)).toEqual(["zh-Hant", "fr"])
+		expect(codes(root, ".languages")).toEqual(["zh-Hant", "fr"])
+		expect(location.search).toBe("?locales=zh-Hant,fr")
+
+		await open(root, "home.title")
+		expect(codes(root, ".panel .message-head")).toEqual(["zh-Hant", "fr"])
+	})
+
+	it("saves a set of languages, switches to it in one click and remembers the last choice", async () => {
+		const root = await mountStudio()
+
+		await flipLanguage(root, "zh-Hant")
+		await saveSet(root, "French review")
+		await chooseSet(root, "Written by people")
+		expect(columns(root)).toEqual(["en", "zh-Hant"])
+
+		await chooseSet(root, "French review")
+		expect(columns(root)).toEqual(["en", "fr"])
+		expect(field(root, ".picker-value").textContent).toBe("French review")
+
+		history.replaceState(null, "", "/studio")
+
+		const again = await mountStudio()
+
+		expect(columns(again)).toEqual(["en", "fr"])
+		expect(location.search).toBe("?locales=en,fr")
 	})
 
 	it("moves the selected row with the arrow keys, opens it with Enter and closes it with Escape", async () => {

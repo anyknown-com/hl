@@ -24,10 +24,9 @@ export function Sidebar({ catalog, entries, filter, onFilter }: Props) {
 			<NamespaceList counts={counts} total={entries.length} filter={filter} onFilter={onFilter} />
 			<LanguageList
 				catalog={catalog}
+				locales={filter.locales ?? catalog.locales}
 				progress={progress.locales}
 				total={progress.total}
-				filter={filter}
-				onFilter={onFilter}
 			/>
 		</nav>
 	)

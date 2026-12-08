@@ -9,12 +9,11 @@ import { filterUrl } from "./filter-url"
 import { logOut } from "./log-out"
 import { matchesFilter } from "./matches-filter"
 import { Notice } from "./notice"
-import { readFilter } from "./read-filter"
+import { openFilter } from "./open-filter"
 import { revealRow } from "./reveal-row"
 import { Sidebar } from "./sidebar"
 import { stepKey } from "./step-key"
 import { studioKeys } from "./studio-keys"
-import { tableColumns } from "./table-columns"
 import { TopBar } from "./top-bar"
 import type { Boot, Catalog, Draft, Drafts, Entry, Filter } from "./types"
 import { keydownRef } from "./keydown-ref"
@@ -24,12 +23,18 @@ import { withoutKey } from "./without-key"
 
 export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	const [entries, setEntries] = useState(catalog.entries)
-	const [filter, setFilter] = useState(() => readFilter(location.search, catalog))
+	const [filter, setFilter] = useState(() => openFilter(catalog))
 	const [selected, setSelected] = useState<string>()
 	const [opened, setOpened] = useState(false)
 	const [drafts, setDrafts] = useState<Drafts>({})
 	const [loggedOut, setLoggedOut] = useState(false)
-	const shown = useMemo(() => entries.filter((entry) => matchesFilter(entry, filter)), [entries, filter])
+	const locales = filter.locales ?? catalog.locales
+
+	const shown = useMemo(
+		() => entries.filter(matchesFilter(filter, catalog.locales)),
+		[entries, filter, catalog.locales],
+	)
+
 	const entry = opened ? entries.find(({ key }) => key === selected) : undefined
 
 	const { answers, saving, save, forget } = useSave((key: string, draft: Draft) => {
@@ -98,15 +103,21 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 			<div class={entry === undefined ? "workspace" : "workspace with-panel"}>
 				<Sidebar catalog={catalog} entries={entries} filter={filter} onFilter={changeFilter} />
 				<main class="grid-pane" id="keys">
-					<FilterBar filter={filter} shown={shown.length} total={entries.length} onFilter={changeFilter} />
+					<FilterBar
+						catalog={catalog}
+						filter={filter}
+						shown={shown.length}
+						total={entries.length}
+						onFilter={changeFilter}
+					/>
 					<EntryTable
 						entries={shown}
-						columns={tableColumns(catalog, filter)}
+						columns={locales}
 						catalog={catalog}
 						selected={selected}
 						drafts={drafts}
 						onOpen={open}
-						onClear={() => changeFilter({})}
+						onClear={() => changeFilter({ locales: filter.locales })}
 					/>
 				</main>
 				{entry !== undefined && (
@@ -115,6 +126,7 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 							key={entry.key}
 							entry={entry}
 							catalog={catalog}
+							locales={locales}
 							repo={boot.repo}
 							canEdit={boot.access === "write"}
 							draft={drafts[entry.key]}

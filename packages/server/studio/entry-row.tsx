@@ -2,6 +2,7 @@ import { Icon } from "./icon"
 import { localeProblems } from "./locale-problems"
 import { localeRole } from "./locale-role"
 import { MessageCell } from "./message-cell"
+import { shownProblems } from "./shown-problems"
 import type { Catalog, Draft, Entry } from "./types"
 
 type Props = {
@@ -29,7 +30,7 @@ export function EntryRow({ entry, index, columns, catalog, current, draft, onOpe
 						{entry.key}
 					</button>
 					{draft !== undefined && <span class="edited">Edited</span>}
-					{entry.problems.length > 0 && (
+					{shownProblems(entry, catalog.locales, columns).length > 0 && (
 						<span class="alert" role="img" aria-label="Check error" title="Check error">
 							<Icon name="alert" />
 						</span>
