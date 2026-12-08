@@ -3,7 +3,7 @@ import { Suspense, use, type ReactNode } from "react"
 import { hydrateRoot } from "react-dom/client"
 import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { createI18n, type I18nOptions } from "./index"
+import { createI18n, type I18nOptions } from "./i18n"
 import { I18nProvider, useLocale, useT } from "./react"
 
 const BASE = "https://i18n.example.test/api/v1/projects/web"

@@ -1,6 +1,6 @@
 /* oxlint-disable max-lines -- seeded 0.1.0 tests, replaced when the client moves to the new layout */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createI18n, type I18nOptions, type Manifest } from "./index"
+import { createI18n, type I18nOptions, type Manifest } from "./i18n"
 
 const BASE = "https://i18n.example.test/api/v1/projects/web"
 
