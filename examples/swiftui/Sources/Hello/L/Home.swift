@@ -2,19 +2,19 @@
 import HL
 
 extension L {
-    enum Home {
-        static func greeting(name: String) -> String {
+    public enum Home {
+        public static func greeting(name: String) -> String {
             HLStore.shared.format("home.greeting", ["name": .string(name)])
         }
-        static func greetingParts(name: String) -> [MessagePart] {
+        public static func greetingParts(name: String) -> [MessagePart] {
             HLStore.shared.formatToParts("home.greeting", ["name": .string(name)])
         }
-        static func inbox(count: Int) -> String {
+        public static func inbox(count: Int) -> String {
             HLStore.shared.format("home.inbox", ["count": .number(Double(count))])
         }
-        static func inboxParts(count: Int) -> [MessagePart] {
+        public static func inboxParts(count: Int) -> [MessagePart] {
             HLStore.shared.formatToParts("home.inbox", ["count": .number(Double(count))])
         }
-        static var title: String { HLStore.shared.format("home.title") }
+        public static var title: String { HLStore.shared.format("home.title") }
     }
 }

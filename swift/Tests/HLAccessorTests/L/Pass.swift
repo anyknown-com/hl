@@ -2,13 +2,13 @@
 import HL
 
 extension L {
-    enum Pass {
-        enum Approvals {
-            static var title: String { HLStore.shared.format("pass/approvals.title") }
-            static func waiting(name: String) -> String {
+    public enum Pass {
+        public enum Approvals {
+            public static var title: String { HLStore.shared.format("pass/approvals.title") }
+            public static func waiting(name: String) -> String {
                 HLStore.shared.format("pass/approvals.waiting", ["name": .string(name)])
             }
-            static func waitingParts(name: String) -> [MessagePart] {
+            public static func waitingParts(name: String) -> [MessagePart] {
                 HLStore.shared.formatToParts("pass/approvals.waiting", ["name": .string(name)])
             }
         }

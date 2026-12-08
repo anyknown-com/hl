@@ -18,5 +18,5 @@ export function generateSwift(leaves: AccessorLeaf[]): [string, string][] {
 		].join("\n"),
 	])
 
-	return [["L.swift", `${GENERATED_HEADER}\nenum L {}\n`], ...files]
+	return [["L.swift", `${GENERATED_HEADER}\npublic enum L {}\n`], ...files]
 }

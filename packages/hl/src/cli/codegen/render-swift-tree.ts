@@ -8,7 +8,7 @@ export function renderSwiftTree(tree: AccessorTree, depth: number): string[] {
 
 	return entries.flatMap(([name, node]) =>
 		node instanceof Map
-			? [`${indent}enum ${name} {`, ...renderSwiftTree(node, depth + 1), `${indent}}`]
+			? [`${indent}public enum ${name} {`, ...renderSwiftTree(node, depth + 1), `${indent}}`]
 			: renderSwiftLeaf(node, name, indent),
 	)
 }

@@ -8,14 +8,14 @@ export function renderSwiftLeaf(leaf: AccessorLeaf, name: string, indent: string
 	const key = swiftString(leaf.key)
 
 	if (leaf.kind === "getter")
-		return [`${indent}static var ${swiftIdentifier(name)}: String { HLStore.shared.format(${key}) }`]
+		return [`${indent}public static var ${swiftIdentifier(name)}: String { HLStore.shared.format(${key}) }`]
 
 	if (leaf.kind === "map") {
 		const entry = `${key.slice(0, -1)}\\(id)"`
 
 		return [
-			`${indent}enum ${name} {`,
-			`${indent}${SWIFT_INDENT}static func get(_ id: String) -> String? {`,
+			`${indent}public enum ${name} {`,
+			`${indent}${SWIFT_INDENT}public static func get(_ id: String) -> String? {`,
 			`${indent}${SWIFT_INDENT.repeat(2)}HLStore.shared.has(${entry}) ? HLStore.shared.format(${entry}) : nil`,
 			`${indent}${SWIFT_INDENT}}`,
 			`${indent}}`,
@@ -27,10 +27,10 @@ export function renderSwiftLeaf(leaf: AccessorLeaf, name: string, indent: string
 	const values = `[${parameters.map(({ entry }) => entry).join(", ")}]`
 
 	return [
-		`${indent}static func ${swiftIdentifier(name)}(${signature}) -> String {`,
+		`${indent}public static func ${swiftIdentifier(name)}(${signature}) -> String {`,
 		`${indent}${SWIFT_INDENT}HLStore.shared.format(${key}, ${values})`,
 		`${indent}}`,
-		`${indent}static func ${name}Parts(${signature}) -> [MessagePart] {`,
+		`${indent}public static func ${name}Parts(${signature}) -> [MessagePart] {`,
 		`${indent}${SWIFT_INDENT}HLStore.shared.formatToParts(${key}, ${values})`,
 		`${indent}}`,
 	]
