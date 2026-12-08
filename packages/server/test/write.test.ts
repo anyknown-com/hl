@@ -34,6 +34,8 @@ const post = async (path: string, body: object, as = cookie) => {
 
 const setTitle = () => post("/api/set", { messages: { "app.title": { en: "Mailbox" } } })
 
+const keepTitle = () => post("/api/set", { messages: { "app.title": { en: "Inbox" } } })
+
 const read = (path: string) => JSON.parse(github.files.get(path)!)
 
 const withGreet = (greet: string) => JSON.stringify({ ...en, greet })
@@ -169,5 +171,29 @@ describe("writes", () => {
 
 		expect(response).toEqual(problem("i18n/en/app.json", "greet", issue))
 		expect(github.writers).toEqual([])
+	})
+
+	it("refuses an oversized write, and a problem the build would find, before it spends on translation", async () => {
+		const many = Object.fromEntries(Array.from({ length: 51 }, (_, index) => [`app.k${index}`, { en: "x" }]))
+		const long = { file: "", key: "app.title", issue: "the en message has 2001 characters, more than 2000" }
+
+		expect((await post("/api/set", { messages: many })).status).toBe(422)
+		expect(await post("/api/set", { messages: { "app.title": { en: "x".repeat(2001) } } })).toEqual({
+			status: 422,
+			body: { problems: [long] },
+		})
+
+		await github.push({ "i18n/en/app.json": JSON.stringify({ ...en, extra: "Extra" }) })
+
+		expect(await setTitle()).toEqual(problem("i18n/de/app.json", "extra", "missing"))
+		expect(claude.calls).toBe(0)
+		expect(github.writers).toEqual([])
+	})
+
+	it("answers 429 to the 31st write of a user in an hour", async () => {
+		const first = await Promise.all(Array.from({ length: 30 }, keepTitle))
+
+		expect(first.map(({ status }) => status)).toEqual(Array(30).fill(200))
+		expect(await keepTitle()).toMatchObject({ status: 429 })
 	})
 })

@@ -1,5 +1,6 @@
 import type { Config, Problem } from "@anyknown/hl/core"
 import type { Env } from "../types"
+import type { UserQuota } from "./user-quota"
 
 export type Change =
 	| { kind: "set"; messages: Record<string, Record<string, string>> }
@@ -7,7 +8,14 @@ export type Change =
 
 export type Author = { name: string; email: string }
 
-export type Write = { env: Env; token: string; author: Author; change: Change; builtAt: string }
+export type Write = {
+	env: Env
+	token: string
+	author: Author
+	change: Change
+	builtAt: string
+	quota: UserQuota
+}
 
 export type Base = {
 	commit: string
@@ -27,6 +35,10 @@ export type Built = { status: "built"; entries: TreeEntry[]; translated: Transla
 
 export type Refused = { status: "problems"; problems: Problem[] }
 
+export type Limited = { status: "limited"; error: string }
+
+export type Usage = { writes: number[]; day: string; translations: number }
+
 export type Committed = { status: "committed"; commit: string; url: string; translated: Translated }
 
-export type WriteResult = Committed | Refused | { status: "conflict" } | { status: "forbidden" }
+export type WriteResult = Committed | Refused | Limited | { status: "conflict" } | { status: "forbidden" }

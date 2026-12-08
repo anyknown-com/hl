@@ -4,14 +4,17 @@ import { land } from "./land"
 import { readBase } from "./read-base"
 import { readProject } from "./read-project"
 import type { Author, Base, Change, Write, WriteResult } from "./types"
+import type { UserQuota } from "./user-quota"
 
 export async function commitChange(
 	env: Env,
 	token: string,
 	author: Author,
 	change: Change,
+	quota: UserQuota,
 ): Promise<WriteResult> {
-	const write: Write = { env, token, author, change, builtAt: `${new Date().toISOString().slice(0, 19)}Z` }
+	const builtAt = `${new Date().toISOString().slice(0, 19)}Z`
+	const write: Write = { env, token, author, change, builtAt, quota }
 	const buildOn = async (base: Base) => buildChange(write, base, await readProject(env, token, base))
 	const base = await readBase(env, token)
 	const built = await buildOn(base)

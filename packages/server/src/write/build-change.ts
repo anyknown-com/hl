@@ -1,38 +1,34 @@
-import { buildProject } from "@anyknown/hl/core"
+import { standInClient } from "@anyknown/hl/core"
+import { claudeClient } from "./claude-client"
 import { editFiles } from "./edit-files"
 import { editProblems } from "./edit-problems"
-import { stalePaths } from "./stale-paths"
-import { translateChange } from "./translate-change"
-import { treeEntries } from "./tree-entries"
-import type { Base, Built, Project, Refused, Write } from "./types"
+import { translatedBuild } from "./translated-build"
+import type { Base, Built, Limited, Project, Refused, Write } from "./types"
 
 export async function buildChange(
-	{ env, change, builtAt }: Write,
+	write: Write,
 	{ config }: Base,
 	project: Project,
-): Promise<Built | Refused> {
+): Promise<Built | Refused | Limited> {
 	const before = project.files
-	const edit = editFiles(config, before, change)
+	const edit = editFiles(config, before, write.change)
 	const after = new Map([...before, ...edit.files])
 	const problems = edit.problems.length > 0 ? edit.problems : editProblems(config, before, after)
 
 	if (problems.length > 0) return { status: "problems", problems }
 	if (edit.files.size === 0) return { status: "built", entries: [], translated: {} }
 
-	const keys = change.kind === "set" ? Object.keys(change.messages) : []
-	const translation = await translateChange(env, config, after, keys)
+	const rehearsal = await translatedBuild(write, config, project, edit.files, standInClient)
 
-	if (translation.problems.length > 0) return { status: "problems", problems: translation.problems }
+	if (rehearsal.status === "problems") return rehearsal
 
-	const output = await buildProject({ config, files: new Map([...after, ...translation.files]), builtAt })
+	const needed = Object.values(rehearsal.translated).reduce((sum, count) => sum + count, 0)
 
-	if (output.problems.length > 0) return { status: "problems", problems: output.problems }
+	if (needed === 0) return rehearsal
 
-	const changed = new Map([...edit.files, ...translation.files, ...output.files])
+	const limited = write.quota.reserve(needed)
 
-	return {
-		status: "built",
-		entries: treeEntries(env, changed, stalePaths(project, output)),
-		translated: translation.translated,
-	}
+	if (limited !== undefined) return limited
+
+	return translatedBuild(write, config, project, edit.files, claudeClient(write.env, write.quota))
 }

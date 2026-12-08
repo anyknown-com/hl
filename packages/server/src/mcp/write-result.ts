@@ -6,6 +6,7 @@ import { toolResult } from "./tool-result"
 export function writeResult(env: Env, result: WriteResult): CallToolResult {
 	if (result.status === "problems") return toolResult({ problems: result.problems }, true)
 	if (result.status === "forbidden") return toolResult({ error: `You cannot push to ${env.REPO}.` }, true)
+	if (result.status === "limited") return toolResult({ error: result.error }, true)
 
 	if (result.status === "conflict") {
 		return toolResult(

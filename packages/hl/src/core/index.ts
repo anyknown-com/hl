@@ -12,6 +12,7 @@ export { catalogStatus } from "./status/catalog-status"
 export type { CatalogStatus, Entry } from "./status/types"
 export { DEFAULT_MODEL, LOCK_FILE } from "./translate/constants"
 export { directClient } from "./translate/direct-client"
+export { standInClient } from "./translate/stand-in-client"
 export { translateProject } from "./translate/translate-project"
 export type {
 	Answer,
