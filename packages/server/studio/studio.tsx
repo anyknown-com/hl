@@ -1,29 +1,35 @@
 import { flushSync, useMemo, useState } from "hono/jsx/dom"
 import { applySaved } from "./apply-saved"
-import { LOGIN_PATH } from "./constants"
+import { HISTORY_PATH, KEYS_PATH, LOGIN_PATH } from "./constants"
 import { editorId } from "./editor-id"
 import { EntryPanel } from "./entry-panel"
 import { EntryTable } from "./entry-table"
 import { FilterBar } from "./filter-bar"
 import { filterUrl } from "./filter-url"
+import { HistoryView, historyActions } from "./history"
 import { logOut } from "./log-out"
 import { matchesFilter } from "./matches-filter"
 import { Notice } from "./notice"
 import { openFilter } from "./open-filter"
+import { popstateRef } from "./popstate-ref"
 import { revealRow } from "./reveal-row"
 import { Sidebar } from "./sidebar"
+import { startFilter } from "./start-filter"
 import { stepKey } from "./step-key"
 import { studioKeys } from "./studio-keys"
 import { TopBar } from "./top-bar"
-import type { Boot, Catalog, Draft, Drafts, Entry, Filter } from "./types"
+import type { Boot, Catalog, Draft, Drafts, Entry, Filter, StudioView } from "./types"
 import { keydownRef } from "./keydown-ref"
 import { useSave } from "./use-save"
+import { viewOf } from "./view-of"
 import { withDraft } from "./with-draft"
 import { withoutKey } from "./without-key"
 
 export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	const [entries, setEntries] = useState(catalog.entries)
-	const [filter, setFilter] = useState(() => openFilter(catalog))
+	const [view, setView] = useState<StudioView>(() => viewOf(location.pathname))
+	const [filter, setFilter] = useState(() => startFilter(view, catalog))
+	const [historyOpen, setHistoryOpen] = useState(false)
 	const [selected, setSelected] = useState<string>()
 	const [opened, setOpened] = useState(false)
 	const [drafts, setDrafts] = useState<Drafts>({})
@@ -36,13 +42,21 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	)
 
 	const entry = opened ? entries.find(({ key }) => key === selected) : undefined
+	const byKey = useMemo(() => new Map(entries.map((item) => [item.key, item])), [entries])
 
 	const { answers, saving, save, forget } = useSave((key: string, draft: Draft) => {
 		setEntries((current) => applySaved(current, key, draft, catalog.locales))
 		setDrafts((current) => withoutKey(current, key))
 	})
 
+	const go = (next: StudioView) => {
+		history.pushState(null, "", next === "history" ? HISTORY_PATH : filterUrl(filter, KEYS_PATH))
+		setView(next)
+	}
+
 	const changeFilter = (next: Filter) => {
+		if (view !== "keys") go("keys")
+
 		setFilter(next)
 		history.replaceState(null, "", filterUrl(next))
 		revealRow(0, false)
@@ -74,13 +88,36 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	}
 
 	const keys = keydownRef((event) =>
-		studioKeys(event, { move, close, open: () => selected !== undefined && open(selected) }),
+		studioKeys(event, {
+			move: view === "keys" ? move : () => undefined,
+			close,
+			open: () => selected !== undefined && open(selected),
+		}),
 	)
+
+	const returned = popstateRef(() => {
+		const next = viewOf(location.pathname)
+
+		setView(next)
+
+		if (next === "keys") setFilter(openFilter(catalog))
+	})
 
 	const draft = (target: Entry, locale: string, text: string) => {
 		setDrafts((current) => withDraft(current, target, locale, text))
 		forget(target.key)
 	}
+
+	const actions = historyActions({
+		catalog,
+		byKey,
+		drafts,
+		canEdit: boot.access === "write",
+		onDraft: draft,
+		onOpen: open,
+	})
+
+	const workspace = ["workspace", view === "history" && "history-mode", entry !== undefined && "with-panel"]
 
 	if (loggedOut)
 		return (
@@ -97,10 +134,13 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 				boot={boot}
 				commit={catalog.commit}
 				filter={filter}
+				view={view}
 				onFilter={changeFilter}
+				onView={go}
 				onLogOut={() => logOut().then(() => setLoggedOut(true))}
 			/>
-			<div class={entry === undefined ? "workspace" : "workspace with-panel"}>
+			<div class={workspace.filter(Boolean).join(" ")} ref={returned}>
+				{view === "history" && <HistoryView catalog={catalog} locales={locales} actions={actions} />}
 				<Sidebar catalog={catalog} entries={entries} filter={filter} onFilter={changeFilter} />
 				<main class="grid-pane" id="keys">
 					<FilterBar
@@ -136,6 +176,11 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 							onSave={() => save(entry.key, drafts[entry.key])}
 							onDiscard={() => setDrafts((current) => withoutKey(current, entry.key))}
 							onClose={close}
+							keyHistory={{
+								open: historyOpen,
+								onToggle: () => setHistoryOpen((wasOpen) => !wasOpen),
+								actions,
+							}}
 						/>
 					</div>
 				)}

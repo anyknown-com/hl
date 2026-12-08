@@ -1,6 +1,6 @@
 import type { Filter } from "./types"
 
-export function filterUrl({ text, namespace, locales, ...flags }: Filter): string {
+export function filterUrl({ text, namespace, locales, ...flags }: Filter, path = location.pathname): string {
 	const params = new URLSearchParams()
 
 	if (text !== undefined && text !== "") params.set("text", text)
@@ -11,5 +11,5 @@ export function filterUrl({ text, namespace, locales, ...flags }: Filter): strin
 
 	const query = String(params).replaceAll("%2C", ",")
 
-	return `${location.pathname}${query === "" ? "" : `?${query}`}`
+	return `${path}${query === "" ? "" : `?${query}`}`
 }

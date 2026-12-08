@@ -2,6 +2,10 @@ import type { Flag, IconName, Role } from "./types"
 
 export const LOGIN_PATH = "/studio/login"
 
+export const KEYS_PATH = "/studio"
+
+export const HISTORY_PATH = "/studio/history"
+
 export const ROW_REM = 2.25
 
 export const OVERSCAN = 4

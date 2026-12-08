@@ -20,6 +20,46 @@ const answers = [
 	() => [501, { error: "Writes are not built yet." }],
 ]
 
+const historyPage = (search) => {
+	const query = new URLSearchParams(search)
+	const [key, locale, author] = ["key", "locale", "author"].map((name) => query.get(name))
+	const from = Number(query.get("cursor") ?? 0)
+
+	const entries = sampleHistory
+		.filter((entry) => author === null || entry.author.login === author)
+		.map((entry) => ({
+			...entry,
+			changes: entry.changes
+				.filter((change) => key === null || change.key.startsWith(key))
+				.map((change) =>
+					locale === null
+						? change
+						: {
+								key: change.key,
+								messages: locale in change.messages ? { [locale]: change.messages[locale] } : {},
+							},
+				)
+				.filter((change) => change.description !== undefined || Object.keys(change.messages).length > 0),
+		}))
+		.filter((entry) => entry.changes.length > 0)
+
+	const page = entries.slice(from, from + 3)
+
+	return { entries: page, cursor: from + 3 < entries.length ? String(from + 3) : null, scanned: page.length }
+}
+
+for (const name of ["pushState", "replaceState"]) {
+	const original = history[name].bind(history)
+
+	history[name] = (state, unused, to) => {
+		try {
+			original(state, unused, to)
+		} catch {
+			original(state, unused, `${location.pathname}${new URL(to, location.href).search}`)
+		}
+	}
+}
+
 let turn = 0
 
 if (new URLSearchParams(location.search).get("as") === "reader") document.body.dataset.access = "read"
@@ -29,6 +69,8 @@ window.fetch = async (path, init) => {
 	if (path === "/api/logout") return new Response(null, { status: 204 })
 
 	await new Promise((resolve) => setTimeout(resolve, 700))
+
+	if (path.startsWith("/api/history")) return Response.json(historyPage(path.slice("/api/history".length)))
 
 	const [status, body] = answers[turn++ % answers.length](Object.keys(JSON.parse(init.body).messages)[0])
 

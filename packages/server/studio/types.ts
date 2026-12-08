@@ -22,6 +22,8 @@ export type Role = "source" | "written" | "translated"
 
 export type View = { top: number; height: number; row: number }
 
+export type StudioView = "keys" | "history"
+
 export type KeyActions = { move: (step: number, focus: boolean) => void; open: () => void; close: () => void }
 
 export type Progress = { missing: number; stale: number }

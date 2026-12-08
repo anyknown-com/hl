@@ -1,4 +1,6 @@
 import { draftProblems } from "./draft-problems"
+import type { HistoryActions } from "./history"
+import { KeyHistory } from "./history"
 import { Icon } from "./icon"
 import { LocaleMessage } from "./locale-message"
 import { localeProblems } from "./locale-problems"
@@ -20,6 +22,7 @@ type Props = {
 	onSave: () => void
 	onDiscard: () => void
 	onClose: () => void
+	keyHistory: { open: boolean; onToggle: () => void; actions: HistoryActions }
 }
 
 export function EntryPanel({
@@ -31,6 +34,7 @@ export function EntryPanel({
 	draft,
 	saved,
 	saving,
+	keyHistory,
 	...actions
 }: Props) {
 	const live = draft === undefined ? {} : draftProblems(catalog, entry, draft)
@@ -92,6 +96,7 @@ export function EntryPanel({
 					{others.length > 0 && <h3 class="messages-heading">Translations</h3>}
 					{others.map(message)}
 				</div>
+				<KeyHistory entryKey={entry.key} catalog={catalog} locales={locales} {...keyHistory} />
 			</div>
 			{canEdit && (
 				<SaveBar
