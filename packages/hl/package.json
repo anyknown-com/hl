@@ -1,6 +1,6 @@
 {
 	"name": "@anyknown/hl",
-	"version": "0.1.0-alpha.3",
+	"version": "0.1.0-alpha.4",
 	"description": "hl (human language): server-less i18n string host. One bucket + CDN, typed keys for TypeScript and Swift.",
 	"keywords": [
 		"i18n",
