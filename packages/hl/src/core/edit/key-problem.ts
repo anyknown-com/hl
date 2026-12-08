@@ -1,11 +1,11 @@
 import { problemAt } from "../check/problem-at"
+import { FULL_KEY } from "../constants"
 import type { Config, Problem } from "../types"
 
-export function keyProblem(config: Config, locale: string, fullKey: string): Problem | undefined {
-	const dot = fullKey.indexOf(".")
-	const namespaced = dot > 0 && dot < fullKey.length - 1 && !fullKey.slice(0, dot).split("/").includes("")
+const KEY_ISSUE = "a key is <namespace>.<name> of letters, digits, _ and -, joined by / or ."
 
-	if (!namespaced) return { file: config.catalog, key: fullKey, issue: "a key is <namespace>.<name>" }
+export function keyProblem(config: Config, locale: string, fullKey: string): Problem | undefined {
+	if (!FULL_KEY.test(fullKey)) return { file: config.catalog, key: fullKey, issue: KEY_ISSUE }
 	if (!config.locales.includes(locale)) return problemAt(config.catalog, locale, fullKey, "unknown locale")
 
 	return undefined

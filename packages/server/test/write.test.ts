@@ -137,4 +137,15 @@ describe("writes", () => {
 		expect((await setTitle()).status).toBe(500)
 		expect(github.writers).toEqual([])
 	})
+
+	it("refuses a key with a character that keys do not use", async () => {
+		const key = "app.a\n\nCo-authored-by: Bo <2+bo@users.noreply.github.com>"
+		const issue = "a key is <namespace>.<name> of letters, digits, _ and -, joined by / or ."
+
+		expect(await post("/api/set", { messages: { [key]: { en: "x" } } })).toEqual({
+			status: 422,
+			body: { problems: [{ file: "i18n", key, issue }] },
+		})
+		expect(github.writers).toEqual([])
+	})
 })

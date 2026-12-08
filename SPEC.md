@@ -86,6 +86,7 @@ All files for one target live under `<base>/<project>/<target>/`.
 - A catalog file is a flat JSON object. Each key maps to a message.
   - A key can contain `.` and `/`.
 - The full key is `<namespace>.<key>`. A full key splits into the namespace and the key at its first `.`.
+- A catalog edit (set or remove) takes only full keys of ASCII letters, digits, `_` and `-`, joined by `/` in the namespace and by `.` or `/` in the key.
 - An optional `<catalog>/_meta/<namespace>.json` holds data about a namespace:
 
 ```json
