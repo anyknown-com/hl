@@ -11,8 +11,6 @@ m.home.inbox({ count: 0 }) // "No messages"
 Text(L.Home.inbox(count: 3)) // "3 messages"
 ```
 
-**Pre-release.** The API and the format can change before 0.1.0.
-
 ## Why hl
 
 - **One bucket, no server.** `hl publish` uploads plain JSON files to Cloudflare R2 or any S3-compatible store. A CDN serves them. There is nothing to run or patch.
