@@ -13,8 +13,10 @@ const problem = ([namespace, ...name]) => ({
 	issue: "trailing whitespace differs from zh-Hant",
 })
 
+const savedJob = { id: sampleJobs.jobs[1].id, cost: sampleJobs.jobs[1].cost }
+
 const answers = [
-	() => [200, { commit, url, translated }],
+	() => [200, { commit, url, translated, job: savedJob }],
 	(key) => [422, { problems: [problem(key.split("."))] }],
 	() => [409, { error: "conflict" }],
 	() => [501, { error: "Writes are not built yet." }],
@@ -68,6 +70,48 @@ for (const name of ["pushState", "replaceState"]) {
 	}
 }
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const stepped = (status, body) => {
+	const locales = Object.keys(translated).length
+	const translating = { step: "translating", locales, messages: 4, job: savedJob.id }
+	const steps = status === 200 ? [translating, { step: "building" }, { step: "committing" }] : []
+	const lines = [{ step: "checking" }, ...steps, { step: "done", status, body }]
+	const encoder = new TextEncoder()
+
+	const stream = new ReadableStream({
+		start: (controller) =>
+			lines
+				.reduce(
+					(sent, line) =>
+						sent
+							.then(() => pause(1100))
+							.then(() => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`))),
+					Promise.resolve(),
+				)
+				.then(() => controller.close()),
+	})
+
+	return new Response(stream, { headers: { "content-type": "application/x-ndjson" } })
+}
+
+const jobList = (init) =>
+	init?.method === "POST"
+		? Response.json({ job: sampleJobs.jobs[0] }, { status: 202 })
+		: Response.json({ jobs: sampleJobs.jobs })
+
+const jobAnswer = (path, init) => {
+	const id = decodeURIComponent(path.split("/")[3] ?? "")
+	const job = sampleJobs.jobs.find((item) => item.id === id)
+
+	if (path === "/api/jobs/preview") return Response.json({ preview: sampleJobs.preview })
+	if (path === "/api/jobs") return jobList(init)
+	if (job === undefined) return Response.json({ error: "There is no such job." }, { status: 404 })
+	if (path.endsWith("/cancel")) return Response.json({ job: { ...job, status: "canceled" } })
+
+	return Response.json({ job, events: sampleJobs.events[id] })
+}
+
 let turn = 0
 
 if (new URLSearchParams(location.search).get("as") === "reader") document.body.dataset.access = "read"
@@ -79,8 +123,11 @@ window.fetch = async (path, init) => {
 	await new Promise((resolve) => setTimeout(resolve, 700))
 
 	if (path.startsWith("/api/history")) return Response.json(historyPage(path.slice("/api/history".length)))
+	if (path.startsWith("/api/jobs")) return jobAnswer(path, init)
 
 	const [status, body] = answers[turn++ % answers.length](Object.keys(JSON.parse(init.body).messages)[0])
 
-	return Response.json(body, { status })
+	return init.headers?.accept === "application/x-ndjson"
+		? stepped(status, body)
+		: Response.json(body, { status })
 }

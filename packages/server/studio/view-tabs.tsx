@@ -1,5 +1,6 @@
 import { HISTORY_PATH, KEYS_PATH } from "./constants"
 import { filterUrl } from "./filter-url"
+import { JOBS_PATH } from "./jobs"
 import { plainClick } from "./plain-click"
 import type { Filter, StudioView } from "./types"
 
@@ -26,6 +27,7 @@ export function ViewTabs({ view, filter, onView }: Props) {
 		<nav class="views" aria-label="Views">
 			{tab("keys", filterUrl(filter, KEYS_PATH), "Keys")}
 			{tab("history", HISTORY_PATH, "History")}
+			{tab("jobs", JOBS_PATH, "Jobs")}
 		</nav>
 	)
 }

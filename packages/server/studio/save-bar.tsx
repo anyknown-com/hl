@@ -2,14 +2,14 @@ import { useState } from "hono/jsx/dom"
 import { MODIFIER } from "./constants"
 import { editorId } from "./editor-id"
 import { SaveStatus } from "./save-status"
-import type { Draft, SaveAnswer } from "./types"
+import type { Draft, SaveAnswer, SaveProgress } from "./types"
 import { keydownRef } from "./keydown-ref"
 
 type Props = {
 	draft: Draft | undefined
 	problems: Record<string, string>
 	saved: SaveAnswer | undefined
-	saving: boolean
+	saving: SaveProgress | undefined
 	repo: string
 	translates: boolean
 	onSave: () => void
@@ -32,7 +32,7 @@ export function SaveBar({ draft, problems, saved, saving, repo, translates, onSa
 
 		event.preventDefault()
 
-		if (draft !== undefined && !saving) save()
+		if (draft !== undefined && saving === undefined) save()
 	})
 
 	return (
@@ -49,13 +49,13 @@ export function SaveBar({ draft, problems, saved, saving, repo, translates, onSa
 			</div>
 			{draft !== undefined && (
 				<div class="actions">
-					<button type="button" class="quiet" disabled={saving} onClick={onDiscard}>
+					<button type="button" class="quiet" disabled={saving !== undefined} onClick={onDiscard}>
 						Discard
 					</button>
 					<button
 						type="button"
 						class="primary"
-						disabled={saving}
+						disabled={saving !== undefined}
 						aria-keyshortcuts="Meta+S Control+S"
 						onClick={save}
 					>

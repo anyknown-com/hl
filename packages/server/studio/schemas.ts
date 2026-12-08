@@ -27,7 +27,14 @@ export const savedSchema = z.object({
 	commit: z.string(),
 	url: z.string(),
 	translated: z.record(z.string(), z.number()),
+	job: z.object({ id: z.string(), cost: z.number() }).optional(),
 })
+
+export const stepSchema = z.discriminatedUnion("step", [
+	z.object({ step: z.enum(["checking", "building", "committing"]) }),
+	z.object({ step: z.literal("translating"), locales: z.number(), messages: z.number(), job: z.string() }),
+	z.object({ step: z.literal("done"), status: z.number(), body: z.unknown() }),
+])
 
 export const problemsSchema = z.object({
 	problems: z.array(z.object({ file: z.string(), key: z.string(), issue: z.string() })),

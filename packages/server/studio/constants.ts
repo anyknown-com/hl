@@ -1,4 +1,4 @@
-import type { Flag, IconName, Role } from "./types"
+import type { Flag, IconName, Role, SaveStep } from "./types"
 
 export const LOGIN_PATH = "/studio/login"
 
@@ -57,3 +57,12 @@ export const CHOICE_END = /\s*\}/y
 export const QUOTED = /'(?:''|[{}#][^']*'?)/y
 
 export const JSON_HEADERS = { "content-type": "application/json" }
+
+export const SAVE_STEPS: SaveStep["step"][] = ["checking", "translating", "building", "committing"]
+
+export const STEP_LABELS: Record<SaveStep["step"], string> = {
+	checking: "Checking",
+	translating: "Translating",
+	building: "Building",
+	committing: "Committing",
+}

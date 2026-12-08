@@ -7,7 +7,7 @@ import { localeProblems } from "./locale-problems"
 import { localeRole } from "./locale-role"
 import { problemLocale } from "./problem-locale"
 import { SaveBar } from "./save-bar"
-import type { Catalog, Draft, Entry, SaveAnswer } from "./types"
+import type { Catalog, Draft, Entry, SaveAnswer, SaveProgress } from "./types"
 
 type Props = {
 	entry: Entry
@@ -18,7 +18,7 @@ type Props = {
 	translates: boolean
 	draft: Draft | undefined
 	saved: SaveAnswer | undefined
-	saving: boolean
+	saving: SaveProgress | undefined
 	onDraft: (entry: Entry, locale: string, text: string) => void
 	onSave: () => void
 	onDiscard: () => void
@@ -62,7 +62,7 @@ export function EntryPanel({
 			problems={problems(locale)}
 			canEdit={canEdit}
 			translates={translates}
-			saving={saving}
+			saving={saving !== undefined}
 			onInput={(text) => actions.onDraft(entry, locale, text)}
 		/>
 	)

@@ -38,10 +38,12 @@ app.post(AUTHORIZE_PATH, oauthRoute(answerConsent))
 
 app.use(STUDIO_PATH, requireSession)
 app.use(`${STUDIO_PATH}/history`, requireSession)
+app.use(`${STUDIO_PATH}/jobs/*`, requireSession)
 app.use("/api/*", writeGuard, requireSession)
 
 app.get(STUDIO_PATH, studioPage)
 app.get(`${STUDIO_PATH}/history`, studioPage)
+app.get(`${STUDIO_PATH}/jobs/*`, studioPage)
 app.get("/api/me", me)
 app.get("/api/entries", listEntries)
 app.get("/api/entries/:key{.+}", getEntry)

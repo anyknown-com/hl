@@ -1,17 +1,18 @@
 import { SaveAnswerText } from "./save-answer-text"
-import type { SaveAnswer } from "./types"
+import { SaveSteps } from "./save-steps"
+import type { SaveAnswer, SaveProgress } from "./types"
 
 type Props = {
 	blocked: boolean
 	edited: boolean
 	saved: SaveAnswer | undefined
-	saving: boolean
+	saving: SaveProgress | undefined
 	repo: string
 	translates: boolean
 }
 
 export function SaveStatus({ blocked, edited, saved, saving, repo, translates }: Props) {
-	if (saving) return <p>{translates ? "Saving and translating…" : "Saving…"}</p>
+	if (saving !== undefined) return <SaveSteps progress={saving} translates={translates} />
 	if (blocked) return <p class="problem">Fix the marked messages before saving.</p>
 	if (saved !== undefined) return <SaveAnswerText answer={saved} repo={repo} />
 	if (!edited) return null

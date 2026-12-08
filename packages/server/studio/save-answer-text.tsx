@@ -1,4 +1,6 @@
 import { LOGIN_PATH } from "./constants"
+import { jobPath } from "./jobs/job-path"
+import { money } from "./jobs/money"
 import { plural } from "./plural"
 import type { SaveAnswer } from "./types"
 
@@ -18,9 +20,10 @@ export function SaveAnswerText({ answer, repo }: { answer: SaveAnswer; repo: str
 					<a href={answer.url}>
 						<code>{answer.commit.slice(0, 7)}</code>
 					</a>
-					.{" "}
-					{total > 0 &&
-						`Translated ${plural(total, "message")} into ${plural(counts.length, "locale")}; reload to see them.`}
+					. {total > 0 && `Translated ${plural(total, "message")} into ${plural(counts.length, "locale")}`}
+					{answer.job !== undefined && ` for ${money(answer.job.cost)}`}
+					{total > 0 && "; reload to see them. "}
+					{answer.job !== undefined && <a href={jobPath(answer.job.id)}>Job details</a>}
 				</p>
 			)
 		}

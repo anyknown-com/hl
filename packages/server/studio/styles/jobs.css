@@ -1,0 +1,646 @@
+.save-steps {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.save-steps ol {
+	display: grid;
+	gap: 0.3125rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.save-steps li {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--ink-3);
+}
+
+.save-steps li.done {
+	color: var(--ink-2);
+}
+
+.save-steps li.current {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+.save-steps .mark {
+	position: relative;
+	flex: none;
+	width: 0.75rem;
+	height: 0.75rem;
+	border: 1.5px dotted currentColor;
+	border-radius: 50%;
+}
+
+.save-steps .done .mark {
+	border: 0;
+	background: var(--accent);
+}
+
+.save-steps .done .mark::after {
+	content: "";
+	position: absolute;
+	top: 0.1875rem;
+	left: 0.25rem;
+	width: 0.1875rem;
+	height: 0.3125rem;
+	border: solid var(--accent-ink);
+	border-width: 0 1.5px 1.5px 0;
+	rotate: 45deg;
+}
+
+.save-steps .current .mark {
+	border: 1.5px solid var(--accent-line);
+	border-top-color: var(--accent);
+}
+
+.elapsed,
+.jobs .num,
+.legend,
+.timeline time {
+	font-variant-numeric: tabular-nums;
+}
+
+.elapsed {
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+	white-space: nowrap;
+}
+
+.jobs-pane {
+	min-width: 0;
+	min-height: 0;
+	padding: 1.25rem 1.5rem 2.5rem;
+	overflow: auto;
+	background: var(--surface);
+}
+
+.jobs-pane > * {
+	max-width: 68rem;
+}
+
+.jobs-head,
+.job-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1.25rem;
+}
+
+.jobs-head > div {
+	flex: 1 1 18rem;
+}
+
+.jobs-head h2,
+.job-head h2 {
+	font-size: var(--text-lg);
+	font-weight: 600;
+	letter-spacing: -0.005em;
+}
+
+.jobs-head p,
+.jobs-note {
+	color: var(--ink-2);
+	text-wrap: pretty;
+}
+
+.job-head .cancel {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-inline-start: auto;
+}
+
+.crumbs {
+	margin-bottom: 0.75rem;
+	font-size: var(--text-sm);
+}
+
+.crumbs a,
+.jobs-pane a:not(.job-link),
+button.link {
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+button.link {
+	display: inline;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+}
+
+.live-note {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+}
+
+.pulse {
+	width: 0.4375rem;
+	height: 0.4375rem;
+	border-radius: 50%;
+	background: var(--accent);
+}
+
+.status-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	white-space: nowrap;
+}
+
+.status-chip .dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--ink-3);
+}
+
+.status-chip.running .dot {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.status-chip.done .dot {
+	background: var(--accent);
+}
+
+.status-chip.failed {
+	color: var(--red);
+}
+
+.status-chip.failed .dot {
+	background: var(--red);
+}
+
+.jobs-scroll {
+	overflow-x: auto;
+}
+
+.jobs {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--text-md);
+}
+
+.jobs th,
+.jobs td {
+	height: 2.5rem;
+	padding: 0.375rem 0.75rem;
+	border-bottom: 1px solid var(--line);
+	text-align: start;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.jobs thead th {
+	height: 2rem;
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.jobs th:first-child,
+.jobs td:first-child {
+	padding-inline-start: 0;
+}
+
+.jobs tbody tr:hover {
+	background: var(--sunken);
+}
+
+.jobs tbody th {
+	font-weight: 400;
+}
+
+.jobs .num {
+	text-align: end;
+}
+
+.job-link {
+	font-weight: 500;
+}
+
+.kind {
+	margin-inline-start: 0.5rem;
+	padding: 0.0625rem 0.375rem;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	color: var(--ink-2);
+	font-size: var(--text-xs);
+}
+
+.rejected-count {
+	display: block;
+	color: var(--red);
+	font-size: var(--text-xs);
+}
+
+.progress-cell {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.progress-bar {
+	display: flex;
+	flex: none;
+	width: 100%;
+	height: 0.625rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--sunken);
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.progress-cell .progress-bar {
+	width: 5.5rem;
+	height: 0.375rem;
+}
+
+.progress-cell .num {
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+}
+
+.segment,
+.legend .swatch {
+	background: var(--accent);
+}
+
+.segment.errored,
+.legend .errored .swatch {
+	background: var(--red);
+}
+
+.segment.canceled,
+.legend .canceled .swatch {
+	background: var(--ink-3);
+}
+
+.segment.expired,
+.legend .expired .swatch {
+	background: var(--amber);
+}
+
+.segment.processing,
+.legend .processing .swatch {
+	background: repeating-linear-gradient(-45deg, var(--accent-line) 0 3px, transparent 3px 6px);
+}
+
+.batch-progress {
+	display: grid;
+	gap: 0.5rem;
+	margin-bottom: 1.75rem;
+}
+
+.legend {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+}
+
+.legend ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--ink);
+}
+
+.legend .swatch {
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 2px;
+}
+
+.job-columns {
+	display: grid;
+	grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+	gap: 2rem 2.5rem;
+	align-items: start;
+}
+
+.job-facts h3,
+.job-log h3,
+.left-out h3 {
+	margin-bottom: 0.625rem;
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.job-facts dl {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.5rem 1rem;
+	margin: 0;
+}
+
+.job-facts dt {
+	color: var(--ink-2);
+}
+
+.job-facts dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.job-facts code {
+	font-size: var(--text-sm);
+}
+
+.timeline {
+	display: grid;
+	gap: 0.625rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.timeline li {
+	position: relative;
+	display: grid;
+	grid-template-columns: 4.25rem minmax(0, 1fr);
+	gap: 0.75rem;
+	padding-inline-start: 1rem;
+}
+
+.timeline li::before {
+	content: "";
+	position: absolute;
+	top: 0.4375rem;
+	left: 0;
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 50%;
+	background: var(--line-strong);
+}
+
+.timeline li:not(:last-child)::after {
+	content: "";
+	position: absolute;
+	top: 1rem;
+	bottom: -0.5rem;
+	left: 0.15625rem;
+	width: 1px;
+	background: var(--line);
+}
+
+.timeline .committed::before,
+.timeline .submitted::before {
+	background: var(--accent);
+}
+
+.timeline .retry::before {
+	background: var(--amber);
+}
+
+.timeline .rejected::before,
+.timeline .error::before,
+.timeline .problems::before {
+	background: var(--red);
+}
+
+.timeline time {
+	color: var(--ink-2);
+	font: var(--text-sm) / 1.45 var(--mono);
+}
+
+.timeline p {
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+}
+
+.timeline code,
+.left-out code {
+	font-size: var(--text-sm);
+}
+
+.left-out {
+	margin-top: 2rem;
+}
+
+.left-out table {
+	border-collapse: collapse;
+}
+
+.left-out th,
+.left-out td {
+	padding: 0.375rem 1rem 0.375rem 0;
+	border-bottom: 1px solid var(--line);
+	text-align: start;
+}
+
+.left-out th {
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.run-dialog {
+	width: min(36rem, calc(100vw - 1.5rem));
+	max-height: min(40rem, calc(100dvh - 2rem));
+	padding: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--line-strong);
+	border-radius: 10px;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow:
+		0 2px 4px -2px oklch(0 0 0 / 0.08),
+		0 24px 48px -16px oklch(0 0 0 / 0.3);
+}
+
+.run-dialog::backdrop {
+	background: oklch(0.2 0.01 265 / 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+	.run-dialog::backdrop {
+		background: oklch(0 0 0 / 0.55);
+	}
+}
+
+.run-head {
+	display: grid;
+	gap: 0.25rem;
+	padding: 1rem 1.25rem 0.75rem;
+}
+
+.run-head h2 {
+	font-size: var(--text-lg);
+	font-weight: 600;
+}
+
+.run-head p {
+	color: var(--ink-2);
+	text-wrap: pretty;
+}
+
+.run-body {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
+	padding: 0 1.25rem;
+}
+
+.run-choices {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-content: start;
+	min-width: 0;
+	margin: 0;
+	padding: 0.25rem;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+
+.run-choices legend {
+	float: left;
+	padding: 0.375rem 0.5rem;
+	color: var(--ink-2);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.choose-all {
+	min-height: 1.5rem;
+	padding: 0 0.5rem;
+	font-size: var(--text-sm);
+}
+
+.choice-list {
+	grid-column: 1 / -1;
+	max-height: 13rem;
+	overflow: auto;
+}
+
+.run-choices .choice {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.run-choices .mono {
+	font-family: var(--mono);
+	font-size: var(--text-sm);
+}
+
+.run-state {
+	display: grid;
+	gap: 0.25rem;
+	min-height: 4.5rem;
+	margin: 0.75rem 1.25rem 0;
+	padding: 0.75rem 0.875rem;
+	border-radius: 8px;
+	background: var(--sunken);
+	color: var(--ink-2);
+	text-wrap: pretty;
+}
+
+.run-state .preview-count {
+	color: var(--ink);
+	font-size: var(--text-lg);
+}
+
+.run-state strong {
+	font-weight: 600;
+}
+
+.run-foot {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	padding: 0.875rem 1.25rem 1rem;
+}
+
+.run-group {
+	padding: 0 0.5rem;
+}
+
+.run-start {
+	width: 100%;
+	font-size: var(--text-sm);
+}
+
+.workspace.jobs-mode,
+.workspace.jobs-mode.with-panel {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.jobs-mode > .sidebar,
+.jobs-mode > .grid-pane {
+	display: none;
+}
+
+.workspace.jobs-mode.with-panel {
+	grid-template-columns: minmax(0, 1fr) min(30rem, 38vw);
+}
+
+@media (max-width: 72rem) {
+	.workspace.jobs-mode.with-panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 48rem) {
+	.workspace.jobs-mode,
+	.workspace.jobs-mode.with-panel {
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.jobs-pane {
+		padding: 1rem;
+	}
+
+	.job-columns,
+	.run-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.save-steps .current .mark {
+		animation: spin 0.9s linear infinite;
+	}
+
+	.pulse {
+		animation: pulse 1.6s ease-in-out infinite;
+	}
+
+	@keyframes spin {
+		to {
+			rotate: 1turn;
+		}
+	}
+
+	@keyframes pulse {
+		50% {
+			opacity: 0.35;
+		}
+	}
+}

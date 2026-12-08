@@ -7,6 +7,7 @@ import { EntryTable } from "./entry-table"
 import { FilterBar } from "./filter-bar"
 import { filterUrl } from "./filter-url"
 import { HistoryView, historyActions } from "./history"
+import { JOBS_PATH, jobPath, JobsView, RunDialog } from "./jobs"
 import { logOut } from "./log-out"
 import { matchesFilter } from "./matches-filter"
 import { Notice } from "./notice"
@@ -34,6 +35,10 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	const [opened, setOpened] = useState(false)
 	const [drafts, setDrafts] = useState<Drafts>({})
 	const [loggedOut, setLoggedOut] = useState(false)
+	const [path, setPath] = useState(location.pathname)
+	const [running, setRunning] = useState(false)
+	const canEdit = boot.access === "write"
+	const canRun = canEdit && boot.translates
 	const locales = filter.locales ?? catalog.locales
 
 	const shown = useMemo(
@@ -49,8 +54,11 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 		setDrafts((current) => withoutKey(current, key))
 	})
 
-	const go = (next: StudioView) => {
-		history.pushState(null, "", next === "history" ? HISTORY_PATH : filterUrl(filter, KEYS_PATH))
+	const go = (next: StudioView, to = next === "jobs" ? JOBS_PATH : undefined) => {
+		const at = to ?? (next === "history" ? HISTORY_PATH : filterUrl(filter, KEYS_PATH))
+
+		history.pushState(null, "", at)
+		setPath(new URL(at, location.href).pathname)
 		setView(next)
 	}
 
@@ -98,6 +106,7 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 	const returned = popstateRef(() => {
 		const next = viewOf(location.pathname)
 
+		setPath(location.pathname)
 		setView(next)
 
 		if (next === "keys") setFilter(openFilter(catalog))
@@ -112,12 +121,12 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 		catalog,
 		byKey,
 		drafts,
-		canEdit: boot.access === "write",
+		canEdit,
 		onDraft: draft,
 		onOpen: open,
 	})
 
-	const workspace = ["workspace", view === "history" && "history-mode", entry !== undefined && "with-panel"]
+	const workspace = ["workspace", view !== "keys" && `${view}-mode`, entry !== undefined && "with-panel"]
 
 	if (loggedOut)
 		return (
@@ -141,7 +150,22 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 			/>
 			<div class={workspace.filter(Boolean).join(" ")} ref={returned}>
 				{view === "history" && <HistoryView catalog={catalog} locales={locales} actions={actions} />}
-				<Sidebar catalog={catalog} entries={entries} filter={filter} onFilter={changeFilter} />
+				{view === "jobs" && (
+					<JobsView
+						path={path}
+						canEdit={canEdit}
+						canRun={canRun}
+						onNavigate={(to) => go("jobs", to)}
+						onRun={() => setRunning(true)}
+					/>
+				)}
+				<Sidebar
+					catalog={catalog}
+					entries={entries}
+					filter={filter}
+					onFilter={changeFilter}
+					onRun={canRun ? () => setRunning(true) : undefined}
+				/>
 				<main class="grid-pane" id="keys">
 					<FilterBar
 						catalog={catalog}
@@ -168,11 +192,11 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 							catalog={catalog}
 							locales={locales}
 							repo={boot.repo}
-							canEdit={boot.access === "write"}
+							canEdit={canEdit}
 							translates={boot.translates}
 							draft={drafts[entry.key]}
 							saved={answers[entry.key]}
-							saving={saving.includes(entry.key)}
+							saving={saving[entry.key]}
 							onDraft={draft}
 							onSave={() => save(entry.key, drafts[entry.key])}
 							onDiscard={() => setDrafts((current) => withoutKey(current, entry.key))}
@@ -186,6 +210,17 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 					</div>
 				)}
 			</div>
+			{running && (
+				<RunDialog
+					catalog={catalog}
+					filter={filter}
+					onClose={() => setRunning(false)}
+					onStarted={(job) => {
+						setRunning(false)
+						go("jobs", jobPath(job.id))
+					}}
+				/>
+			)}
 		</div>
 	)
 }

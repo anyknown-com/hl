@@ -20,11 +20,12 @@ afterEach(async () => {
 })
 
 describe("studio page", () => {
-	it("sends a visitor without a session to the login", async () => {
-		const response = await call("/studio")
+	it("sends a visitor without a session to the login, from the jobs pages too", async () => {
+		const paths = ["/studio", "/studio/jobs", "/studio/jobs/0mxf5ji7i-09962f4c"]
+		const responses = await Promise.all(paths.map((path) => call(path)))
 
-		expect(response.status).toBe(302)
-		expect(response.headers.get("location")).toBe("/studio/login")
+		expect(responses.map(({ status }) => status)).toEqual([302, 302, 302])
+		expect(responses.map(({ headers }) => headers.get("location"))).toEqual(Array(3).fill("/studio/login"))
 	})
 
 	it("serves the studio with the user's login, access and repo", async () => {
@@ -37,6 +38,8 @@ describe("studio page", () => {
 			/<body\s+data-login="ana"\s+data-access="read"\s+data-repo="anyknown-com\/loop"\s+data-branch="main"\s+data-translates="true"\s*>/,
 		)
 		expect(page).toContain('<script type="module" nonce="')
+		expect((await call("/studio/jobs", { headers: { cookie } })).status).toBe(200)
+		expect((await call("/studio/jobs/0mxf5ji7i-09962f4c", { headers: { cookie } })).status).toBe(200)
 	})
 
 	it("sends a nonce policy without inline scripts, and no-store, on the studio and the API", async () => {

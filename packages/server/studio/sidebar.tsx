@@ -6,9 +6,15 @@ import { namespaceOf } from "./namespace-of"
 import { NamespaceList } from "./namespace-list"
 import type { Catalog, Entry, Filter } from "./types"
 
-type Props = { catalog: Catalog; entries: Entry[]; filter: Filter; onFilter: (filter: Filter) => void }
+type Props = {
+	catalog: Catalog
+	entries: Entry[]
+	filter: Filter
+	onFilter: (filter: Filter) => void
+	onRun?: () => void
+}
 
-export function Sidebar({ catalog, entries, filter, onFilter }: Props) {
+export function Sidebar({ catalog, entries, filter, onFilter, onRun }: Props) {
 	const { namespace } = filter
 	const counts = useMemo(() => namespaceCounts(entries), [entries])
 
@@ -28,6 +34,13 @@ export function Sidebar({ catalog, entries, filter, onFilter }: Props) {
 				progress={progress.locales}
 				total={progress.total}
 			/>
+			{onRun !== undefined && (
+				<div class="group run-group">
+					<button type="button" class="run-start" onClick={onRun}>
+						Translate missing…
+					</button>
+				</div>
+			)}
 		</nav>
 	)
 }

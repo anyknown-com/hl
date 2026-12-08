@@ -1,18 +1,23 @@
 import { useState } from "hono/jsx/dom"
 import { saveMessages } from "./save-messages"
-import type { Draft, SaveAnswer } from "./types"
+import type { Draft, SaveAnswer, SaveProgress, SaveStep } from "./types"
 import { withoutKey } from "./without-key"
 
 export function useSave(onSaved: (key: string, draft: Draft) => void) {
 	const [answers, setAnswers] = useState<Record<string, SaveAnswer>>({})
-	const [saving, setSaving] = useState<string[]>([])
+	const [saving, setSaving] = useState<Record<string, SaveProgress>>({})
 
 	const save = async (key: string, draft: Draft) => {
-		setSaving((keys) => [...keys, key])
+		const startedAt = Date.now()
 
-		const answer = await saveMessages({ [key]: draft })
+		const progress = ({ step, ...detail }: SaveStep) =>
+			setSaving((current) => ({ ...current, [key]: { ...current[key], ...detail, startedAt, step } }))
 
-		setSaving((keys) => keys.filter((other) => other !== key))
+		progress({ step: "checking" })
+
+		const answer = await saveMessages({ [key]: draft }, progress)
+
+		setSaving((current) => withoutKey(current, key))
 		setAnswers((current) => ({ ...current, [key]: answer }))
 
 		if (answer.kind === "saved") onSaved(key, draft)
