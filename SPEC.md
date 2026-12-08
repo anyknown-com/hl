@@ -454,13 +454,13 @@ For each target, `hl build` writes to `<out>`:
 
 ### hl server on the same host
 
-- The hl server (`packages/server`) is a Cloudflare Worker. It can share the bucket's host on these routes: `/mcp`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
+- The hl server (`packages/server`) is a Cloudflare Worker. It can share the bucket's host on these routes: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
 - Then every bucket object has the server's origin. A page in the bucket could call the server as the signed-in user.
   - Upload to the bucket only with `hl publish`, `hl rollback` or the server's `publish`. They write only JSON.
   - The Transform Rule above must skip the server's routes, or it replaces the server's own headers. Its expression for `hl.anyknown.com`:
 
     ```
-    (http.host eq "hl.anyknown.com" and not (http.request.uri.path eq "/mcp" or starts_with(http.request.uri.path, "/studio") or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/oauth/") or starts_with(http.request.uri.path, "/.well-known/oauth-")))
+    (http.host eq "hl.anyknown.com" and not (starts_with(http.request.uri.path, "/mcp") or starts_with(http.request.uri.path, "/studio") or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/oauth/") or starts_with(http.request.uri.path, "/.well-known/oauth-")))
     ```
 
 - Secrets:

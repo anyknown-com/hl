@@ -1,6 +1,5 @@
-// Our instance at hl.anyknown.com. To self-host, replace the KV namespace id
-// (`wrangler kv namespace create`), the bucket names, the routes and their zone,
-// ORIGIN, REPO, PUBLISH_PROJECT and your GitHub App's GITHUB_APP_ID and GITHUB_CLIENT_ID.
+// Our instance at hl.anyknown.com. To self-host, follow README.md in this folder:
+// it lists every id, bucket, route, rate-limit namespace and var to replace.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hl-server",

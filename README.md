@@ -291,11 +291,13 @@ Every host needs this CORS policy: allow `GET` and `HEAD` from any origin, allow
    ```
 
 4. Add a **Cache Rule** for the hostname. Set it to "Eligible for cache", and set Edge TTL to use the origin's `Cache-Control` header. Cloudflare does not cache `.json` by default.
-5. Add a **Response Header Transform Rule** for the hostname. Use the action "Set static", not "Add", for these two headers:
+5. Add a **Response Header Transform Rule** for the hostname. Use the action "Set static", not "Add", for these headers:
    - `Access-Control-Allow-Origin: *`
    - `Access-Control-Expose-Headers: ETag`
+   - `Content-Security-Policy: sandbox; default-src 'none'`
+   - `X-Content-Type-Options: nosniff`
 
-   The edge cache does not vary by `Origin`. A copy cached from a request without `Origin` has no CORS headers, and a browser then blocks it. "Set static" adds the headers to every response, exactly once.
+   The edge cache does not vary by `Origin`. A copy cached from a request without `Origin` has no CORS headers, and a browser then blocks it. "Set static" adds the headers to every response, exactly once. The last two headers stop any object in the bucket from running as a page on the host.
 6. Create an R2 API token with Object Read & Write on the bucket. Use its key pair as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
 ### Any S3-compatible store
@@ -303,6 +305,16 @@ Every host needs this CORS policy: allow `GET` and `HEAD` from any origin, allow
 1. Create a bucket that accepts path-style requests, for example on MinIO.
 2. Put a CDN or a static file server in front of it. It must keep `Cache-Control` and `ETag` from the store, and send the CORS headers above.
 3. Set `AWS_ENDPOINT_URL_S3` to the S3 endpoint, and `AWS_REGION` if the store needs one.
+
+## hl server
+
+The hl server is an optional Cloudflare Worker on the host of your bucket.
+
+- People edit the catalog in a web studio. Agents read and edit it over MCP.
+- Each edit is one commit on your repository, with the translations and the generated files.
+- Apps still read only the bucket.
+
+To run your own, follow [packages/server/README.md](packages/server/README.md).
 
 ## Compared with other tools
 
