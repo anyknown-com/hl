@@ -28,3 +28,11 @@ export type HlOptions = {
 	fallbackLocale: string
 	bundles: Record<string, () => Promise<Bundle>>
 }
+
+export type Layer = { builtAt: string; messages: Map<string, string> }
+
+export type RemoteLayer = Layer & { hash: string }
+
+export type StoredBundle = Bundle & { hash: string }
+
+export type StoredManifest = { etag: string; manifest: Manifest }
