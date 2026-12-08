@@ -34,6 +34,28 @@ describe("studio page", () => {
 		expect(page).toContain(
 			'<body data-login="ana" data-access="read" data-repo="anyknown-com/loop" data-branch="main">',
 		)
-		expect(page).toContain('<script type="module">')
+		expect(page).toContain('<script type="module" nonce="')
+	})
+
+	it("sends a nonce policy without inline scripts, and no-store, on the studio and the API", async () => {
+		fake.members.add("ana")
+
+		const cookie = sessionCookie(await logIn(fake.person("ana", { push: false, pull: true })))
+		const studio = await call("/studio", { headers: { cookie } })
+		const api = await call("/api/me", { headers: { cookie } })
+		const policy = studio.headers.get("content-security-policy") ?? ""
+		const nonce = policy.match(/script-src 'nonce-([^']+)'/)?.[1]
+
+		const hardened = {
+			"x-content-type-options": "nosniff",
+			"referrer-policy": "no-referrer",
+			"cache-control": "no-store",
+		}
+
+		expect(await studio.text()).toContain(`<script type="module" nonce="${nonce}">`)
+		expect(policy).toContain("frame-ancestors 'none'")
+		expect(policy).not.toContain("unsafe-inline")
+		expect(Object.fromEntries(studio.headers)).toMatchObject(hardened)
+		expect(Object.fromEntries(api.headers)).toMatchObject(hardened)
 	})
 })

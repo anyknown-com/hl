@@ -1,5 +1,6 @@
 import { authorizationErrorRedirect } from "@cloudflare/workers-oauth-provider"
 import type { Context } from "hono"
+import { BASE_POLICY } from "../guard"
 import { consentPage } from "../oauth/consent-page"
 import type { AppEnv } from "../types"
 
@@ -13,8 +14,10 @@ export async function showConsent(c: Context<AppEnv>): Promise<Response> {
 
 	const details = await oauth.describeConsent(request)
 	const { handle, headers } = await oauth.beginConsent(request)
+	const nonce = crypto.randomUUID()
 
 	headers.set("content-type", "text/html; charset=utf-8")
+	headers.set("content-security-policy", `${BASE_POLICY}; style-src 'nonce-${nonce}'`)
 
-	return new Response(String(await consentPage(details, handle, c.env.REPO)), { headers })
+	return new Response(String(await consentPage(details, handle, c.env.REPO, nonce)), { headers })
 }

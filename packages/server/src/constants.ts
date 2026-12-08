@@ -18,6 +18,12 @@ export const STUDIO_PATH = "/studio"
 
 export const WEBHOOK_PATH = "/api/github/webhook"
 
+export const WEBHOOK_MAX_BYTES = 1024 * 1024
+
+export const DELIVERY_PREFIX = "delivery:"
+
+export const DELIVERY_TTL_SECONDS = 10 * 60
+
 export const SESSION_COOKIE = "hl-session"
 
 export const LOGIN_COOKIE = "hl-login"

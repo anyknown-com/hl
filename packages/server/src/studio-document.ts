@@ -1,7 +1,7 @@
 import { html, raw } from "hono/html"
 import { script, style } from "../dist/studio.js"
 
-export function studioDocument(login: string, access: string, repo: string, branch: string) {
+export function studioDocument(nonce: string, login: string, access: string, repo: string, branch: string) {
 	return html`<!doctype html>
 		<html lang="en">
 			<head>
@@ -9,10 +9,10 @@ export function studioDocument(login: string, access: string, repo: string, bran
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<meta name="color-scheme" content="light dark" />
 				<title>hl studio</title>
-				<style>
+				<style nonce="${nonce}">
 					${raw(style)}
 				</style>
-				<script type="module">
+				<script type="module" nonce="${nonce}">
 					${raw(script)}
 				</script>
 			</head>

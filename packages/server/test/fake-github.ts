@@ -18,6 +18,7 @@ export class FakeGitHub {
 	git = new FakeGit()
 	writers: string[] = []
 	blobQueries = 0
+	headQueries = 0
 	refreshes = 0
 	#tokens = new Map<string, string>()
 	#refreshTokens = new Map<string, string>()
@@ -126,8 +127,11 @@ export class FakeGitHub {
 		const name = query.match(/^query (\w+)/)?.[1]
 		const objects = Object.entries(variables).filter(([key]) => /^[bp]\d+$/.test(key))
 
-		if (name === "Head")
+		if (name === "Head") {
+			this.headQueries++
+
 			return json({ data: { repository: { ref: { target: await this.#head(variables.config) } } } })
+		}
 
 		if (name === "Paths") {
 			const [catalog, lock] = [variables.catalog, variables.lock].map(split)

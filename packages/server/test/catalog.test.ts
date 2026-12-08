@@ -1,4 +1,5 @@
 import { reset } from "cloudflare:test"
+import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { catalogFiles } from "./catalog-files"
 import type { FakeGitHub } from "./fake-github"
@@ -66,5 +67,22 @@ describe("catalog reads", () => {
 
 		expect((await read("/api/entries?missing=true")).entries).toEqual([])
 		expect(fake.blobQueries).toBe(2)
+	})
+
+	it("lets one of many readers of a stale catalog read the new head from GitHub", async () => {
+		const key = "heads/anyknown-com/loop/main.json"
+
+		await read("/api/entries")
+		await fake.push({ "README.md": "a new commit" })
+
+		const pointer = await (await env.STUDIO_BUCKET.get(key))!.json<Record<string, unknown>>()
+
+		await env.STUDIO_BUCKET.put(key, JSON.stringify({ ...pointer, checkedAt: 0 }))
+
+		const before = fake.headQueries
+		const reads = await Promise.all(Array.from({ length: 5 }, () => read("/api/entries")))
+
+		expect(fake.headQueries - before).toBe(1)
+		expect(reads.map(({ commit }) => commit)).toContain(fake.commit)
 	})
 })

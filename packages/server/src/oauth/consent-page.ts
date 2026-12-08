@@ -13,6 +13,7 @@ export function consentPage(
 	details: ConsentDescription,
 	handle: string,
 	repo: string,
+	nonce: string,
 ): ReturnType<typeof html> {
 	const { clientName, redirectHost, redirectUri, redirectIsLoopback, scope } = details
 	const edits = askedScopes(scope).includes("write")
@@ -30,7 +31,7 @@ export function consentPage(
 			<meta charset="utf-8" />
 			<meta name="viewport" content="width=device-width, initial-scale=1" />
 			<title>Send access to ${redirectHost}?</title>
-			<style>
+			<style nonce="${nonce}">
 				${raw(CONSENT_STYLE)}
 			</style>
 			<main>

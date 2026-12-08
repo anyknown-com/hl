@@ -6,7 +6,11 @@ export const ORIGIN = "https://hl.anyknown.com"
 
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
 	const ctx = createExecutionContext()
-	const response = await worker.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx)
+	const request = new Request(`${ORIGIN}${path}`, init)
+
+	if (!request.headers.has("cf-connecting-ip")) request.headers.set("cf-connecting-ip", crypto.randomUUID())
+
+	const response = await worker.fetch(request, env, ctx)
 
 	await waitOnExecutionContext(ctx)
 

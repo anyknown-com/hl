@@ -1,6 +1,8 @@
 import { Hono } from "hono"
 import { AUTHORIZE_PATH, CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
+import { anonymousLimit, harden, misconfigured } from "./guard"
 import { requireSession } from "./middleware/require-session"
+import { webhookBodyLimit } from "./middleware/webhook-body-limit"
 import { writeGuard } from "./middleware/write-guard"
 import { oauthProvider, oauthRoute } from "./oauth"
 import { answerConsent } from "./routes/answer-consent"
@@ -21,7 +23,7 @@ const app = new Hono<AppEnv>()
 
 app.get(`${STUDIO_PATH}/login`, studioLogin)
 app.get(CALLBACK_PATH, githubCallback)
-app.post(WEBHOOK_PATH, githubWebhook)
+app.post(WEBHOOK_PATH, webhookBodyLimit, githubWebhook)
 app.get(AUTHORIZE_PATH, oauthRoute(showConsent))
 app.post(AUTHORIZE_PATH, oauthRoute(answerConsent))
 
@@ -39,6 +41,10 @@ app.post("/api/remove", postRemove)
 export { RepoWriter } from "./write"
 
 export default {
-	fetch: (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
-		oauthProvider(env, app).fetch(request, env, ctx),
+	fetch: async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
+		harden(
+			misconfigured(env) ??
+				(await anonymousLimit(request, env)) ??
+				(await oauthProvider(env, app).fetch(request, env, ctx)),
+		),
 }

@@ -416,6 +416,7 @@ For each target, `hl build` writes to `<out>`:
 - `hl publish --target <name>` uploads `<out>` of that target to `<bucket>/<project>/<target>/`, in the publish order above.
   - It skips a bundle that is already in the bucket.
   - Every file has `Content-Type: application/json`.
+  - It uploads nothing when a locale in `build.json` has a character other than letters, digits, `-` and `_`, when a hash is not 16 lowercase hex characters, or when a bundle is not JSON with `builtAt` and `messages`.
   - When the current manifest has the same `builtAt` and `locales` as `build.json`, it uploads nothing.
 - `hl rollback --target <name> --to <version>` writes the entry `<version>` of `versions.json` as `manifest.json`.
 - Both read the store from the standard AWS environment variables:
@@ -442,6 +443,27 @@ For each target, `hl build` writes to `<out>`:
 - So add a Transform Rule on the host that always sets these response headers:
   - `Access-Control-Allow-Origin: *`
   - `Access-Control-Expose-Headers: ETag`
+  - `Content-Security-Policy: sandbox; default-src 'none'`
+  - `X-Content-Type-Options: nosniff`
+- The last two stop any object in the bucket from running as a page on the host.
 - JSON is not in Cloudflare's default cached extensions.
   - Add a Cache Rule on the host that makes responses eligible for cache.
   - The rule must respect the origin cache headers.
+
+### hl server on the same host
+
+- The hl server (`packages/server`) is a Cloudflare Worker. It can share the bucket's host on these routes: `/mcp`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
+- Then every bucket object has the server's origin. A page in the bucket could call the server as the signed-in user.
+  - Upload to the bucket only with `hl publish`, `hl rollback` or the server's `publish`. They write only JSON.
+  - The Transform Rule above must skip the server's routes, or it replaces the server's own headers. Its expression for `hl.anyknown.com`:
+
+    ```
+    (http.host eq "hl.anyknown.com" and not (http.request.uri.path eq "/mcp" or starts_with(http.request.uri.path, "/studio") or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/oauth/") or starts_with(http.request.uri.path, "/.well-known/oauth-")))
+    ```
+
+- Secrets:
+  - `TOKEN_KEY` and `GITHUB_WEBHOOK_SECRET` have at least 32 characters, for example from `openssl rand -hex 32`.
+  - `GITHUB_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` and `ANTHROPIC_API_KEY` are set.
+  - If one is missing or too short, the server answers 500 to every request and logs its name.
+- The rate-limit binding `ANONYMOUS_LIMIT` allows each IP 20 requests a minute to `/studio/login`, `/oauth/authorize` and `/oauth/register`.
+- The server sends `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Content-Security-Policy` with `frame-ancestors 'none'` on every response.

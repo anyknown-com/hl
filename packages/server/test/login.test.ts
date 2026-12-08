@@ -50,6 +50,15 @@ describe("studio login", () => {
 		expect(sessionCookie(response)).toBe("")
 	})
 
+	it("limits how often one address can start a login", async () => {
+		const headers = { "cf-connecting-ip": "198.51.100.7" }
+		const starts = await Promise.all(Array.from({ length: 41 }, () => call("/studio/login", { headers })))
+		const statuses = starts.map(({ status }) => status)
+
+		expect(statuses).toContain(302)
+		expect(statuses).toContain(429)
+	})
+
 	it("refuses a callback without the browser's login cookie", async () => {
 		fake.members.add("ana")
 

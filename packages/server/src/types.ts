@@ -9,6 +9,7 @@ export type Env = {
 	STUDIO_BUCKET: R2Bucket
 	PUBLIC_BUCKET: R2Bucket
 	REPO_WRITER: DurableObjectNamespace<RepoWriter>
+	ANONYMOUS_LIMIT: RateLimit
 	ORIGIN: string
 	REPO: string
 	BRANCH: string

@@ -11,6 +11,9 @@
 	],
 	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
+	"ratelimits": [
+		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
+	],
 	"vars": {
 		"ORIGIN": "https://hl.anyknown.com",
 		"REPO": "anyknown-com/loop",
