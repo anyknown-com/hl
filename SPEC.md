@@ -3,8 +3,8 @@
 Status: draft for 0.1.0. The code does not implement all of it yet.
 
 hl (human language) hosts the interface text of an app.
-There is no server in the read path.
 The text lives in one bucket behind a CDN.
+No code of yours runs in the read path, unless the hl server serves the bucket (see "hl server").
 Apps read it with the TypeScript or the Swift client.
 
 ## Packages
@@ -452,12 +452,19 @@ For each target, `hl build` writes to `<out>`:
   - Add a Cache Rule on the host that makes responses eligible for cache.
   - The rule must respect the origin cache headers.
 
-### hl server on the same host
+### hl server
 
-- The hl server (`packages/server`) is a Cloudflare Worker. It can share the bucket's host on these routes: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
-- Then every bucket object has the server's origin. A page in the bucket could call the server as the signed-in user.
+- The hl server (`packages/server`) is a Cloudflare Worker. The var `BUNDLES` picks how the bundles reach the apps.
+- `worker` (simple mode): the Worker serves `<project>/<target>/manifest.json`, `versions.json` and `v/<hash>/<locale>.json` from its public bucket.
+  - It sends the `Cache-Control` and `Content-Type` stored with the object, an `ETag`, and the four headers of the Transform Rule above.
+  - It answers 304 to a matching `If-None-Match`, and 404 with `no-store` for a missing object.
+  - It answers the CORS preflight with `GET`, `HEAD` and the request header `If-None-Match`.
+  - Workers Cache keeps each answer as long as its `Cache-Control` allows, so most reads run neither the Worker nor a bucket read.
+  - It runs on `workers.dev`, with no zone rules.
+- `edge` (edge mode): a custom domain of the bucket serves the bundles, as above. The Worker shares the bucket's host on these routes: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`. It does not answer bundle paths.
+- In both modes, every bundle has the server's origin. A page in the bucket could call the server as the signed-in user.
   - Upload to the bucket only with `hl publish`, `hl rollback` or the server's `publish`. They write only JSON.
-  - The Transform Rule above must skip the server's routes, or it replaces the server's own headers. Its expression for `hl.anyknown.com`:
+  - In edge mode, the Transform Rule above must skip the server's routes, or it replaces the server's own headers. Its expression for `hl.anyknown.com`:
 
     ```
     (http.host eq "hl.anyknown.com" and not (starts_with(http.request.uri.path, "/mcp") or starts_with(http.request.uri.path, "/studio") or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/oauth/") or starts_with(http.request.uri.path, "/.well-known/oauth-")))
@@ -465,7 +472,10 @@ For each target, `hl build` writes to `<out>`:
 
 - Secrets:
   - `TOKEN_KEY` and `GITHUB_WEBHOOK_SECRET` have at least 32 characters, for example from `openssl rand -hex 32`.
-  - `GITHUB_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` and `ANTHROPIC_API_KEY` are set.
-  - If one is missing or too short, the server answers 500 to every request and logs its name.
+  - `GITHUB_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` are set.
+  - If one of these is missing or too short, the server answers 500 to every request except the bundle reads, and logs its name.
+  - `ANTHROPIC_API_KEY` is optional. Without it, a save translates nothing: in the locales that are not in `human`, a changed key keeps its message and a new key gets the human-written message, and their lock entries stay as they were, so these messages are stale. The studio and the MCP instructions say that translation is off.
 - The rate-limit binding `ANONYMOUS_LIMIT` allows each IP 20 requests a minute to `/studio/login`, `/oauth/authorize` and `/oauth/register`.
-- The server sends `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Content-Security-Policy` with `frame-ancestors 'none'` on every response.
+- Plain HTTP gets a 301 to HTTPS before anything else runs.
+- Every answer has `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+- Every answer except a bundle read has `Cache-Control: no-store` and a `Content-Security-Policy` with `frame-ancestors 'none'`.

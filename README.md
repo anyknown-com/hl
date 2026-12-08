@@ -308,11 +308,12 @@ Every host needs this CORS policy: allow `GET` and `HEAD` from any origin, allow
 
 ## hl server
 
-The hl server is an optional Cloudflare Worker on the host of your bucket.
+The hl server is an optional Cloudflare Worker.
 
 - People edit the catalog in a web studio. Agents read and edit it over MCP.
 - Each edit is one commit on your repository, with the translations and the generated files.
-- Apps still read only the bucket.
+- In simple mode it serves the bucket itself, on `workers.dev`, with no domain and no zone rules.
+- In edge mode it shares the host of your bucket, and apps read only the bucket.
 
 To run your own, follow [packages/server/README.md](packages/server/README.md).
 

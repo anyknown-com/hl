@@ -4,25 +4,32 @@ A Cloudflare Worker that lets people and agents edit an hl catalog in a GitHub r
 
 - People edit messages in a web studio at `/studio`.
 - Agents read and edit messages over MCP at `/mcp`.
-- Each edit is one commit by the person who made it. The server translates the changed keys with Claude and commits them with `hl.lock.json` and the generated files.
+- Each edit is one commit by the person who made it. With an Anthropic API key, the server translates the changed keys with Claude and commits them with `hl.lock.json` and the generated files.
 - The MCP tool `publish` uploads the committed bundles of one target to the public bucket.
 - A bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author.
 - Each Claude call is a job: a save or a bulk run, with its requests, token usage, cost and a log. Read them in the studio at `/studio/jobs`, or with the MCP tool `jobs`.
 
-Apps still read their text from the bucket. The server is not in their path.
-
 ## Self-hosting
 
-The server runs on the host of your public bucket, for example `hl.example.com`.
-It takes five paths on that host. Every other path stays the bucket.
-Below, `<host>` is that host, and `<owner>/<repo>` is the GitHub repository that holds the catalog.
+The server runs in one of two modes. The var `BUNDLES` picks it.
+
+| Mode | `BUNDLES` | Who serves the bundles | Needs |
+| --- | --- | --- | --- |
+| Simple | `worker` | The Worker, from the public bucket, with its own cache. | A Cloudflare account. It runs on `workers.dev`. |
+| Edge | `edge` | An R2 custom domain. The Worker is not in the path of the apps. | A domain on Cloudflare and three zone rules. |
+
+Start with simple mode. `wrangler.jsonc` in this folder deploys it.
+Move to [edge mode](#edge-mode) when the apps should read the bundles from your own domain, with no Worker in their path.
+
+Below, `<name>` is the Worker name in `wrangler.jsonc` (`hl` by default), `<subdomain>` is the `workers.dev` subdomain of your Cloudflare account, and `<owner>/<repo>` is the GitHub repository that holds the catalog.
+The server URL, `<server>`, is `https://<name>.<subdomain>.workers.dev`.
 
 You need:
 
-- A public bucket on R2, set up as in [Cloudflare R2](../../README.md#cloudflare-r2). Its host is on a zone in your Cloudflare account.
+- A Cloudflare account. The dashboard shows its `workers.dev` subdomain under Workers & Pages.
 - The catalog repository. It holds `hl.config.json`, the catalog, and the committed output of `hl build`.
-- An Anthropic API key.
 - Node 22 or later, pnpm, and a clone of this repository.
+- An Anthropic API key, if the server is to translate. See [Translation](#translation).
 
 ### 1. Make a webhook secret
 
@@ -30,7 +37,7 @@ You need:
 openssl rand -hex 32
 ```
 
-Keep the output. GitHub gets it in step 2, and the Worker in step 6.
+Keep the output. GitHub gets it in step 2, and the Worker in step 5.
 
 ### 2. Create a GitHub App
 
@@ -39,12 +46,12 @@ Create it under the account that owns `<owner>/<repo>`: Settings, Developer sett
 | Setting | Value |
 | --- | --- |
 | GitHub App name | Any name. |
-| Homepage URL | `https://<host>` |
-| Callback URL | `https://<host>/oauth/github/callback` |
+| Homepage URL | `<server>` |
+| Callback URL | `<server>/oauth/github/callback` |
 | Expire user authorization tokens | On. |
 | Request user authorization (OAuth) during installation | Off. |
 | Webhook | Active. |
-| Webhook URL | `https://<host>/api/github/webhook` |
+| Webhook URL | `<server>/api/github/webhook` |
 | Webhook secret | The secret from step 1. |
 | Repository permissions | Contents: Read and write. Metadata: Read-only. |
 | Organization permissions | Members: Read-only. |
@@ -58,60 +65,33 @@ Then, on the page of the App:
 3. Generate a private key. GitHub downloads a `.pem` file. Keep it.
 4. Install the App. Select only the repositories that hold the catalog.
 
-### 3. Create the Cloudflare resources
+### 3. Edit `wrangler.jsonc`
 
-Run these in `packages/server`:
-
-```sh
-npx wrangler login
-npx wrangler kv namespace create hl-server-oauth
-npx wrangler r2 bucket create <name>-studio
-```
-
-- The KV namespace holds the sessions and the OAuth grants. Note its id.
-- The second bucket holds the server's copy of the catalog. Keep it private: do not connect a domain to it, and do not turn on its public URL.
-
-### 4. Edit `wrangler.jsonc`
-
-`packages/server/wrangler.jsonc` holds our instance. Replace these fields:
-
-| Field | Value |
-| --- | --- |
-| `routes` | The five routes below, each with your zone in `zone_name`. |
-| `kv_namespaces`, `OAUTH_KV` | The id from step 3. |
-| `r2_buckets`, `STUDIO_BUCKET` | The private bucket from step 3. |
-| `r2_buckets`, `PUBLIC_BUCKET` | Your public bucket. It serves the bundles on `<host>`. |
-| `ratelimits`, `ANONYMOUS_LIMIT` | A `namespace_id` that no other rate limit in your Cloudflare account uses. |
-
-The routes:
-
-```
-<host>/mcp*
-<host>/studio*
-<host>/api/*
-<host>/oauth/*
-<host>/.well-known/oauth-*
-```
-
-- Write `/mcp*`, not `/mcp`. Then `/mcp/` and `/mcp?…` also reach the Worker.
-- Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes and the publishes one at a time, and it counts the limits.
-
-Then set the vars:
+Replace every value in angle brackets:
 
 | Var | Value |
 | --- | --- |
-| `ORIGIN` | `https://<host>`, with no trailing slash. |
+| `ORIGIN` | The server URL, with no trailing slash. |
 | `REPO` | `<owner>/<repo>` |
-| `BRANCH` | The branch that the server reads and commits to, for example `main`. |
-| `CONFIG_PATH` | The path of `hl.config.json` in the repository. The catalog paths in it are relative to it. |
-| `PUBLISH_TARGET` | The target that `publish` uploads, for example `web`. Its `out` folder must be committed. |
 | `PUBLISH_PROJECT` | The `project` in `hl.config.json`. `publish` uploads to `<PUBLISH_PROJECT>/<PUBLISH_TARGET>/` in the public bucket. It is a var, so a commit cannot move publishes to another project. |
-| `ALLOWED_LOGINS` | The GitHub logins that may log in, as a JSON array, for example `["octocat"]`. Members of the organization `<owner>` may log in anyway. If `<owner>` is a personal account, list every login. |
-| `BATCH_THRESHOLD` | Optional. A bulk run with more requests than this goes as a Message Batch. The default is 20. |
+| `PUBLISH_TARGET` | The target that `publish` uploads, for example `web`. Its `out` folder must be committed. |
 | `GITHUB_APP_ID` | The App ID from step 2. |
 | `GITHUB_CLIENT_ID` | The Client ID from step 2. |
 
-### 5. Deploy
+Check the others:
+
+| Var | Value |
+| --- | --- |
+| `BRANCH` | The branch that the server reads and commits to. The default is `main`. |
+| `CONFIG_PATH` | The path of `hl.config.json` in the repository. The catalog paths in it are relative to it. |
+| `ALLOWED_LOGINS` | The GitHub logins that may log in, as a JSON array, for example `["octocat"]`. Members of the organization `<owner>` may log in anyway. If `<owner>` is a personal account, list every login. |
+| `BATCH_THRESHOLD` | Optional. A bulk run with more requests than this goes as a Message Batch. The default is 20. |
+
+- To rename the Worker, change `name`, and change `ORIGIN` and the URLs of the App with it.
+- `ANONYMOUS_LIMIT` needs a `namespace_id` that no other rate limit in your Cloudflare account uses. Change `1001` if one does.
+- Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes and the publishes one at a time, and it counts the limits.
+
+### 4. Deploy
 
 Run these at the root of this repository:
 
@@ -119,20 +99,22 @@ Run these at the root of this repository:
 pnpm install
 pnpm build
 cd packages/server
+npx wrangler login
 npx wrangler deploy
 ```
 
 - `pnpm build` builds the hl package and the studio page. The Worker needs both.
-- Until step 6 is done, the server answers 500 to every request.
+- The KV namespace and the buckets in `wrangler.jsonc` have no ids. The first deploy creates them: `<name>-oauth-kv`, `<name>-studio-bucket` and `<name>-public-bucket`. Later deploys keep them.
+- `<name>-studio-bucket` holds the server's copy of the catalog. Keep it private: do not turn on its public URL.
+- Until step 5 is done, the studio and MCP answer 500. The bundles are served already.
 
-### 6. Set the secrets
+### 5. Set the secrets
 
 Run these in `packages/server`. Each command asks for the value.
 
 ```sh
 npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler secret put GITHUB_WEBHOOK_SECRET
-npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put TOKEN_KEY
 ```
 
@@ -147,19 +129,80 @@ openssl pkcs8 -topk8 -nocrypt -in <key>.pem | npx wrangler secret put GITHUB_APP
 | `GITHUB_CLIENT_SECRET` | The client secret from step 2. |
 | `GITHUB_APP_PRIVATE_KEY` | The private key from step 2, in PKCS#8 form. GitHub gives PKCS#1, so convert it with the command above. |
 | `GITHUB_WEBHOOK_SECRET` | The secret from step 1. It has at least 32 characters. |
-| `ANTHROPIC_API_KEY` | Your Anthropic API key. The server translates with it. |
 | `TOKEN_KEY` | At least 32 random characters, for example from `openssl rand -hex 32`. It encrypts the sessions. |
+| `ANTHROPIC_API_KEY` | Optional. Your Anthropic API key. The server translates with it. |
 
 - Keep a copy of `TOKEN_KEY`. A new `TOKEN_KEY` logs everyone out.
-- If a secret is missing or too short, the server answers 500 to every request. `npx wrangler tail` shows its name.
+- If a required secret is missing or too short, the studio and MCP answer 500. `npx wrangler tail` shows its name.
 
-### 7. Change the zone rules
+### 6. Publish and check
 
-The rules of the bucket host must skip the server paths: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
+1. Open `<server>/studio`. Log in with GitHub. The studio lists the catalog.
+2. Connect an agent, as in [Agents](#agents). Ask it to `publish`. It uploads the committed bundles of `PUBLISH_TARGET` to `<name>-public-bucket`.
+3. Open `<server>/<project>/<target>/manifest.json`. Open it again: the second answer has `cf-cache-status: HIT`.
+4. In your app, set `baseUrl` to the server URL.
+
+`hl publish` and `hl rollback` also work. Set the `bucket` of the target to `<name>-public-bucket`, and use an R2 API token as in [Cloudflare R2](../../README.md#cloudflare-r2), step 6.
+
+### How the Worker serves the bundles
+
+In simple mode, the Worker answers these paths from the public bucket:
+
+| Path | `Cache-Control` |
+| --- | --- |
+| `/<project>/<target>/v/<hash>/<locale>.json` | `public, max-age=31536000, immutable` |
+| `/<project>/<target>/manifest.json` | `public, max-age=60, stale-while-revalidate=86400` |
+| `/<project>/<target>/versions.json` | `no-store` |
+
+- `Cache-Control` and `Content-Type` are the ones that the publish stored with the object.
+- Each answer has an `ETag`. A request with a matching `If-None-Match` gets 304.
+- Each answer has `Access-Control-Allow-Origin: *`, `Access-Control-Expose-Headers: ETag`, `Content-Security-Policy: sandbox; default-src 'none'`, `X-Content-Type-Options: nosniff` and `Strict-Transport-Security`.
+- `OPTIONS` answers the CORS preflight: `GET` and `HEAD`, with the request header `If-None-Match`.
+- A missing object is a 404 with `no-store`.
+- Every other path is the server. The server answers with `no-store`.
+- `"cache": { "enabled": true }` in `wrangler.jsonc` turns on [Workers Cache](https://developers.cloudflare.com/workers/cache/). Cloudflare keeps each bundle answer for as long as its `Cache-Control` allows, and answers from that copy without running the Worker or reading the bucket. A deploy starts a new, empty cache.
+
+## Edge mode
+
+In edge mode, an R2 custom domain serves the bundles, as in [Cloudflare R2](../../README.md#cloudflare-r2).
+The Worker shares that host on five routes. Every other path stays the bucket.
+Our instance at `hl.anyknown.com` runs so. Its config is [`deploy/anyknown.jsonc`](deploy/anyknown.jsonc).
+
+Below, `<host>` is the host of the bucket, for example `hl.example.com`. `<server>` is `https://<host>`.
+
+Do the steps of simple mode, with these changes:
+
+- The public bucket is the bucket of `<host>`, on a zone in your Cloudflare account.
+- In step 3, also change these fields of `wrangler.jsonc`:
+
+  | Field | Value |
+  | --- | --- |
+  | `BUNDLES` | `edge` |
+  | `ORIGIN` | `https://<host>` |
+  | `workers_dev` | `false` |
+  | `routes` | The five routes below, each with your zone in `zone_name`. |
+  | `r2_buckets`, `PUBLIC_BUCKET` | Add `bucket_name`: the bucket of `<host>`. |
+  | `cache` | Remove it. The Worker serves no bundles. |
+
+- The routes:
+
+  ```
+  <host>/mcp*
+  <host>/studio*
+  <host>/api/*
+  <host>/oauth/*
+  <host>/.well-known/oauth-*
+  ```
+
+  Write `/mcp*`, not `/mcp`. Then `/mcp/` and `/mcp?…` also reach the Worker.
+
+- After step 5, change the zone rules below.
+
+The rules of `<host>` must skip the server paths: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`.
 
 Upload to the public bucket only with `hl publish`, `hl rollback` or the server's `publish`. They write only JSON. Any other object in the bucket has the server's origin, so a page there could call the server as the signed-in user.
 
-#### Cache Rule
+### Cache Rule
 
 Edit the Cache Rule from [Cloudflare R2](../../README.md#cloudflare-r2), step 4.
 
@@ -174,7 +217,7 @@ Edit the Cache Rule from [Cloudflare R2](../../README.md#cloudflare-r2), step 4.
 - Under Edge TTL, add a status code TTL: the range 400 to 599, no store. So 4xx and 5xx answers are not cached.
 - Browser TTL: respect the origin.
 
-#### Transform Rule
+### Transform Rule
 
 Edit the Response Header Transform Rule from [Cloudflare R2](../../README.md#cloudflare-r2), step 5.
 
@@ -191,7 +234,7 @@ Edit the Response Header Transform Rule from [Cloudflare R2](../../README.md#clo
   - `X-Content-Type-Options: nosniff`
 - Without the expression, the rule replaces the server's own headers.
 
-#### Rate limiting rule
+### Rate limiting rule
 
 Add a rate limiting rule. We use 30 requests per 10 seconds per IP.
 
@@ -207,17 +250,37 @@ Add a rate limiting rule. We use 30 requests per 10 seconds per IP.
 - The rule skips the server paths, so the studio and MCP clients are not blocked.
 - `/oauth/register`, `/oauth/authorize` and `/studio/login` keep it. The Worker also limits them to 20 requests a minute per IP, with `ANONYMOUS_LIMIT`.
 
-### 8. Check
+### Check edge mode
 
-1. Open `https://<host>/studio`. Log in with GitHub. The studio lists the catalog.
-2. Connect an agent, as in [Agents](#agents). Ask it to `get` one key.
-3. Open a bundle URL, for example `https://<host>/<project>/<target>/manifest.json`. It still comes from the bucket, with the four headers of the Transform Rule.
+1. Do the checks of [simple mode](#6-publish-and-check), steps 1 and 2.
+2. Open a bundle URL, for example `https://<host>/<project>/<target>/manifest.json`. It comes from the bucket, with the four headers of the Transform Rule.
+
+## Translation
+
+With `ANTHROPIC_API_KEY`, each save translates the changed keys into the locales that are not in `human`, and commits them with the lock.
+
+Without it, translation is off:
+
+- A save commits the human-written messages and the generated files.
+- In the other locales, a changed key keeps its old message, and a new key gets the human-written message. Their lock entries stay as they were, so these messages are stale.
+- The studio and the MCP instructions say that translation is off.
+- To translate them later, run `hl translate` in the repository and push. Or set `ANTHROPIC_API_KEY`: from then on, a save of a key also translates its stale locales.
+
+## Our instance
+
+`deploy/anyknown.jsonc` holds our instance at `hl.anyknown.com`, in edge mode. Deploy it from `packages/server`:
+
+```sh
+pnpm deploy:anyknown
+```
+
+It builds the repository and runs `wrangler deploy -c deploy/anyknown.jsonc`. A plain `npx wrangler deploy` deploys the template in `wrangler.jsonc` as the Worker `hl`, which is not ours.
 
 ## Use
 
 ### Studio
 
-- Open `https://<host>/studio` and log in with GitHub.
+- Open `<server>/studio` and log in with GitHub.
 - You can log in if your login is in `ALLOWED_LOGINS` or you are a member of the organization `<owner>`, and you can read `<owner>/<repo>`.
 - If you can push to the repository, you can edit. Otherwise you can only read.
 - **Languages**, above the grid, picks the languages that the grid, the sidebar and the key panel show. The search and the filters look only at those languages. The URL holds the choice, for example `?locales=zh-Hant,en`. The browser keeps your last choice and the sets you save.
@@ -228,7 +291,7 @@ Add a rate limiting rule. We use 30 requests per 10 seconds per IP.
 Add the server to Claude Code:
 
 ```sh
-claude mcp add --transport http hl https://<host>/mcp
+claude mcp add --transport http hl <server>/mcp
 ```
 
 - Then log in: run `/mcp` in Claude Code and choose `hl`.
