@@ -4,6 +4,7 @@ const targetSchema = z.strictObject({
 	include: z.array(z.string()).min(1),
 	out: z.string(),
 	ts: z.string().optional(),
+	swift: z.string().optional(),
 })
 
 export const configSchema = z

@@ -12,7 +12,13 @@ export function accessorLeaves(messages: Messages, meta: Map<string, Meta>): Acc
 	const inMap = (key: string) => maps.some((map) => key.startsWith(`${map}/`))
 
 	return [
-		...maps.map((map): AccessorLeaf => ({ kind: "map", key: `${map}/`, path: accessorPath(map), args: "" })),
+		...maps.map((map): AccessorLeaf => ({
+			kind: "map",
+			key: `${map}/`,
+			path: accessorPath(map),
+			args: "",
+			message: "",
+		})),
 		...[...messages].filter(([key]) => !inMap(key)).map(([key, message]) => messageLeaf(key, message)),
 	]
 }

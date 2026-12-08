@@ -25,6 +25,9 @@ export type AccessorLeaf = {
 	key: string
 	path: string[]
 	args: string
+	message: string
 }
+
+export type SwiftParameter = { label: string; type: "Int" | "String"; entry: string }
 
 export type AccessorTree = Map<string, AccessorTree | AccessorLeaf>

@@ -15,6 +15,7 @@ import { readCatalog } from "./project/read-catalog"
 const fixture = fileURLToPath(new URL("../../test-fixtures/app", import.meta.url))
 const hlIndex = fileURLToPath(new URL("../index.ts", import.meta.url))
 const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc")
+const swiftTests = fileURLToPath(new URL("../../../../swift/Tests/HLAccessorTests", import.meta.url))
 const copies: string[] = []
 
 const copyFixture = () => {
@@ -151,5 +152,21 @@ describe("TypeScript accessors", () => {
 
 		expect(result.stdout).toBe("")
 		expect(result.status).toBe(0)
+	})
+})
+
+describe("Swift accessors", () => {
+	it("match the files that the Swift accessor tests compile", async () => {
+		const dir = copyFixture()
+
+		build({ config: join(dir, "hl.config.json"), builtAt: "2026-12-01T00:00:00Z" })
+
+		const snapshots = ["L", "bundled"].flatMap((folder) =>
+			Object.entries(readTree(join(dir, "dist/apple", folder))).map(([name, content]) =>
+				expect(content).toMatchFileSnapshot(join(swiftTests, folder, name)),
+			),
+		)
+
+		await Promise.all(snapshots)
 	})
 })

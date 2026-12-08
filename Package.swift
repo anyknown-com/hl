@@ -14,5 +14,11 @@ let package = Package(
             dependencies: ["HL"],
             path: "swift/Tests/HLTests"
         ),
+        .testTarget(
+            name: "HLAccessorTests",
+            dependencies: ["HL"],
+            path: "swift/Tests/HLAccessorTests",
+            resources: [.copy("bundled")]
+        ),
     ]
 )

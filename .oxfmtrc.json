@@ -2,5 +2,5 @@
 	"useTabs": true,
 	"printWidth": 110,
 	"semi": false,
-	"ignorePatterns": ["**/*.md", "**/*.html", "dist", "playground/dist"]
+	"ignorePatterns": ["**/*.md", "**/*.html", "dist", "playground/dist", "swift/Tests/HLAccessorTests/bundled"]
 }

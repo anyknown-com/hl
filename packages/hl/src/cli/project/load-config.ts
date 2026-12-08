@@ -9,8 +9,9 @@ export function loadConfig(file: string): Config {
 
 	const targets = Object.entries(config.targets).map(([name, target]) => {
 		const ts = target.ts === undefined ? undefined : at(target.ts)
+		const swift = target.swift === undefined ? undefined : at(target.swift)
 
-		return [name, { ...target, out: at(target.out), ts }] as const
+		return [name, { ...target, out: at(target.out), ts, swift }] as const
 	})
 
 	return { ...config, catalog: at(config.catalog), targets: Object.fromEntries(targets) }

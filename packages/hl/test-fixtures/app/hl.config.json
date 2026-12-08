@@ -6,6 +6,7 @@
 	"catalog": "catalog",
 	"targets": {
 		"web": { "include": ["root", "pass"], "out": "dist/web", "ts": "dist/messages.ts" },
-		"mac": { "include": ["pass"], "out": "dist/mac" }
+		"mac": { "include": ["pass"], "out": "dist/mac" },
+		"apple": { "include": ["root", "pass"], "out": "dist/apple", "swift": "dist/apple/L" }
 	}
 }
