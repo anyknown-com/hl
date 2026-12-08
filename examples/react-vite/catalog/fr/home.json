@@ -1,0 +1,5 @@
+{
+	"title": "Bienvenue",
+	"greeting": "Bonjour, {name}",
+	"inbox": "{count, plural, =0 {Aucun message} one {# message} other {# messages}}"
+}

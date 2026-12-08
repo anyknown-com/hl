@@ -1,0 +1,10 @@
+{
+	"project": "hello",
+	"source": "en",
+	"locales": ["en", "fr"],
+	"human": ["en", "fr"],
+	"catalog": "catalog",
+	"targets": {
+		"web": { "include": ["home"], "out": "hl/web", "ts": "src/messages.ts" }
+	}
+}

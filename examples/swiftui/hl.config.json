@@ -1,0 +1,10 @@
+{
+	"project": "hello",
+	"source": "en",
+	"locales": ["en", "fr"],
+	"human": ["en", "fr"],
+	"catalog": "catalog",
+	"targets": {
+		"apple": { "include": ["home"], "out": "Sources/Hello/hl", "swift": "Sources/Hello/L" }
+	}
+}
