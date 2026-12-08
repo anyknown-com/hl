@@ -21,15 +21,64 @@ The server runs in one of two modes. The var `BUNDLES` picks it.
 Start with simple mode. `wrangler.jsonc` in this folder deploys it.
 Move to [edge mode](#edge-mode) when the apps should read the bundles from your own domain, with no Worker in their path.
 
-Below, `<name>` is the Worker name in `wrangler.jsonc` (`hl` by default), `<subdomain>` is the `workers.dev` subdomain of your Cloudflare account, and `<owner>/<repo>` is the GitHub repository that holds the catalog.
-The server URL, `<server>`, is `https://<name>.<subdomain>.workers.dev`.
-
 You need:
 
 - A Cloudflare account. The dashboard shows its `workers.dev` subdomain under Workers & Pages.
 - The catalog repository. It holds `hl.config.json`, the catalog, and the committed output of `hl build`.
 - Node 22 or later, pnpm, and a clone of this repository.
 - An Anthropic API key, if the server is to translate. See [Translation](#translation).
+
+### One command
+
+Run these at the root of the clone:
+
+```sh
+pnpm install
+pnpm --filter hl-server self-host
+```
+
+It asks:
+
+| Question | Default |
+| --- | --- |
+| Worker name | `hl` |
+| GitHub repository of the catalog, `owner/name` | None. |
+| Branch | `main` |
+| Path of `hl.config.json` in the repository | `hl.config.json` |
+| Project and target that `publish` uploads | None. |
+| GitHub logins that may log in | The owner, if it is a personal account. Members of an organization owner may log in anyway. |
+| Custom domain | None: the server runs on `https://<name>.<subdomain>.workers.dev`. |
+| Translate with Claude | No. |
+
+Then it does the rest. You do four things:
+
+1. If wrangler is not logged in, log in to Cloudflare in the browser. With more than one account, pick one by number.
+2. The browser opens a local page, which sends you on to GitHub with the App's settings. Check the name of the App, then click **Create GitHub App**.
+3. The browser opens the App's install page. Choose **Only select repositories**, pick the catalog repository, and click **Install**. Then press Enter in the terminal.
+4. With translation on, wrangler asks for the Anthropic API key. It does not show what you type.
+
+It builds, deploys, sets the secrets through `wrangler secret put`, and prints the studio URL and the `claude mcp add` line. Then do [step 6](#6-publish-and-check).
+
+It writes two files in `deploy`:
+
+| File | What it holds |
+| --- | --- |
+| `<name>.jsonc` | The config of your Worker: `wrangler.jsonc` with your answers and the App's IDs. `wrangler.jsonc` stays as it is. |
+| `<name>.secrets.json` | The App's client secret, webhook secret and private key, and `TOKEN_KEY`. Only you can read it (mode 600), and git ignores it. |
+
+- Keep `<name>.secrets.json`. A new `TOKEN_KEY` logs everyone out.
+- Run the command again at any time. It skips what is done and asks only for what is missing. To turn on translation later, run it again and answer yes.
+- `pnpm --filter hl-server self-host --dry-run` prints the plan, the App manifest and the config. It makes no network calls and writes no file.
+- The manifest cannot set "Expire user authorization tokens", but GitHub turns it on for every new App. The server needs it on, so there is nothing to change.
+- To deploy a new version later, run `pnpm build` at the root, then `npx wrangler deploy -c deploy/<name>.jsonc` in `packages/server`.
+- It sets up simple mode. For edge mode, see [Edge mode](#edge-mode).
+
+### By hand
+
+Steps 1 to 6 do the same by hand.
+
+Below, `<name>` is the Worker name in `wrangler.jsonc` (`hl` by default), `<subdomain>` is the `workers.dev` subdomain of your Cloudflare account, and `<owner>/<repo>` is the GitHub repository that holds the catalog.
+The server URL, `<server>`, is `https://<name>.<subdomain>.workers.dev`.
 
 ### 1. Make a webhook secret
 
