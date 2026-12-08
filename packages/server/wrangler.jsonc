@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "hl-server",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-28",
+	"workers_dev": false,
+	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	"r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" }],
+	"vars": {
+		"ORIGIN": "https://hl.anyknown.com",
+		"REPO": "anyknown-com/loop",
+		"BRANCH": "main",
+		"CONFIG_PATH": "hl.config.json",
+		"ALLOWED_LOGINS": [],
+		"GITHUB_APP_ID": "",
+		"GITHUB_CLIENT_ID": "",
+	},
+}

@@ -1,0 +1,32 @@
+import { Hono } from "hono"
+import { CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
+import { requireSession } from "./middleware/require-session"
+import { writeGuard } from "./middleware/write-guard"
+import { getEntry } from "./routes/get-entry"
+import { githubCallback } from "./routes/github-callback"
+import { githubWebhook } from "./routes/github-webhook"
+import { listEntries } from "./routes/list-entries"
+import { logout } from "./routes/logout"
+import { me } from "./routes/me"
+import { setMessages } from "./routes/set-messages"
+import { studioLogin } from "./routes/studio-login"
+import { studioPage } from "./routes/studio-page"
+import type { AppEnv } from "./types"
+
+const app = new Hono<AppEnv>()
+
+app.get(`${STUDIO_PATH}/login`, studioLogin)
+app.get(CALLBACK_PATH, githubCallback)
+app.post(WEBHOOK_PATH, githubWebhook)
+
+app.use(STUDIO_PATH, requireSession)
+app.use("/api/*", writeGuard, requireSession)
+
+app.get(STUDIO_PATH, studioPage)
+app.get("/api/me", me)
+app.get("/api/entries", listEntries)
+app.get("/api/entries/:key{.+}", getEntry)
+app.post("/api/logout", logout)
+app.post("/api/set", setMessages)
+
+export default app
