@@ -6,7 +6,7 @@ A Cloudflare Worker that lets people and agents edit an hl catalog in a GitHub r
 - Agents read and edit messages over MCP at `/mcp`.
 - Each edit is one commit by the person who made it. With an Anthropic API key, the server translates the changed keys with Claude and commits them with `hl.lock.json` and the generated files.
 - The MCP tool `publish` uploads the committed bundles of one target to the public bucket.
-- With an Anthropic API key, a bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author.
+- With an Anthropic API key, a bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author. Just before the commit, it checks that this person can still push; if not, the run fails and commits nothing. Only this person or an admin of the repo can cancel the run.
 - Each Claude call is a job: a save or a bulk run, with its requests, token usage, cost and a log. Read them in the studio at `/studio/jobs`, or with the MCP tool `jobs`.
 
 ## Self-hosting
@@ -138,7 +138,7 @@ Check the others:
 
 - To rename the Worker, change `name`, and change `ORIGIN` and the URLs of the App with it.
 - `ANONYMOUS_LIMIT` needs a `namespace_id` that no other rate limit in your Cloudflare account uses. Change `1001` if one does.
-- Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes and the publishes one at a time, and it counts the limits.
+- Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes, the publishes and the starts of bulk runs one at a time, and it counts the limits.
 - The first deploy also creates the `HISTORY_WARMER` Durable Object (migration `v2`). It computes the change history in the background: after each push, the commits of the push; after a deploy, the newest 5 pages. Keep `triggers`: its cron wakes the warmer every 5 minutes.
 
 ### 4. Deploy
@@ -362,6 +362,7 @@ claude mcp add --transport http hl <server>/mcp
 | Translated messages per person | 4,000 a day (UTC) |
 | Translated messages for all users together | 20,000 a day (UTC) |
 | Bulk runs at a time | 1 |
+| Bulk-run previews and starts per person | 20 in 10 minutes |
 | Jobs kept | the newest 200 |
 | Requests to `/studio/login`, `/oauth/authorize` and `/oauth/register` | 20 a minute per IP |
 | Body of one webhook delivery | 1 MB |

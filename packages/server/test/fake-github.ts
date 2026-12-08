@@ -1,6 +1,6 @@
 import { FakeGit } from "./fake-git"
 
-type Permissions = { push: boolean; pull: boolean }
+type Permissions = { push: boolean; pull: boolean; admin?: boolean }
 
 type GraphqlBody = { query: string; variables: Record<string, string> }
 
@@ -59,7 +59,7 @@ export class FakeGitHub {
 		const path = new URL(request.url).pathname
 		const login = this.#tokens.get(request.headers.get("authorization")?.replace("Bearer ", "") ?? "")
 		const git = path.startsWith(`${REPO}/git/`) ? path.slice(`${REPO}/git/`.length) : undefined
-		const person = this.#person(path)
+		const person = this.#person(path) ?? this.#collaborator(path)
 
 		this.calls++
 
@@ -113,10 +113,22 @@ export class FakeGitHub {
 		if (user !== undefined) return this.members.has(user) ? json({ node_id: `U_${user}` }) : json({}, 404)
 	}
 
+	#collaborator(path: string): Response | undefined {
+		const id = path.match(/^\/user\/(\d+)$/)?.[1]
+		const login = path.match(new RegExp(`^${REPO}/collaborators/(.+)/permission$`))?.[1]
+		const known = [...this.permissions.keys()].find((name) => String(this.ids.get(name) ?? 1) === id)
+		const permissions = login === undefined ? undefined : this.permissions.get(login)
+		const permission = permissions?.admin ? "admin" : permissions?.push ? "write" : "read"
+
+		if (id !== undefined) return known === undefined ? json({}, 404) : json({ login: known, id: Number(id) })
+		if (login !== undefined && permissions === undefined) return json({}, 404)
+		if (login !== undefined) return json({ permission, user: { login, id: this.ids.get(login) ?? 1 } })
+	}
+
 	#repo(login: string | undefined): Response {
 		const permissions = login === undefined ? undefined : this.permissions.get(login)
 
-		return permissions === undefined ? json({}, 404) : json({ permissions })
+		return permissions === undefined ? json({}, 404) : json({ permissions: { admin: false, ...permissions } })
 	}
 
 	#appToken(): Response {

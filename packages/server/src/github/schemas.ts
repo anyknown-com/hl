@@ -2,7 +2,11 @@ import { z } from "zod"
 
 export const userSchema = z.object({ id: z.number(), login: z.string() })
 
-export const repoSchema = z.object({ permissions: z.object({ push: z.boolean(), pull: z.boolean() }) })
+export const repoSchema = z.object({
+	permissions: z.object({ admin: z.boolean(), push: z.boolean(), pull: z.boolean() }),
+})
+
+export const permissionSchema = z.object({ permission: z.string(), user: z.object({ id: z.number() }) })
 
 export const installationSchema = z.object({ id: z.number() })
 

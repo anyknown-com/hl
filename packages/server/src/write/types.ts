@@ -6,7 +6,7 @@ export type Change =
 	| { kind: "set"; messages: Record<string, Record<string, string>> }
 	| { kind: "remove"; keys: string[] }
 
-export type Author = { login: string; name: string; email: string }
+export type Author = { id: number; login: string; name: string; email: string }
 
 export type SaveStep =
 	| { step: "checking" | "building" | "committing" }
@@ -50,7 +50,9 @@ export type Limited = { status: "limited"; error: string }
 
 export type DailyTranslations = { day: string; translations: number }
 
-export type Usage = DailyTranslations & { writes: number[] }
+export type Usage = DailyTranslations & { writes: number[]; plans: number[] }
+
+export type RateWindow = { field: "writes" | "plans"; limit: number; ms: number; done: string }
 
 export type Committed = { status: "committed"; commit: string; url: string; translated: Translated }
 

@@ -3,6 +3,8 @@ import type { Env } from "../types"
 import {
 	MAX_KEYS,
 	MAX_MESSAGE_LENGTH,
+	PLAN_WINDOW_MINUTES,
+	PLANS_PER_WINDOW,
 	SERVER_TRANSLATIONS_PER_DAY,
 	TRANSLATIONS_PER_DAY,
 	TRANSLATION_OFF,
@@ -55,7 +57,7 @@ export function registerWriteTools(server: McpServer, env: Env, repo: string, to
 		"translate",
 		{
 			title: "Translate missing and stale messages",
-			description: `Translate every missing and stale message of the chosen locales and namespaces on ${repo} with Claude, then commit them once, as you. Without confirm, only answer a preview: the messages, the requests and the estimated cost in US dollars. Show it to the user. Call again with confirm true to start. More than ${BATCH_THRESHOLD} requests go as one Message Batch at half price, which can take up to 24 hours: read its progress with jobs. Only one run can go at a time. The daily translation limits of set apply. You must be able to push to the repo.`,
+			description: `Translate every missing and stale message of the chosen locales and namespaces on ${repo} with Claude, then commit them once, as you. Without confirm, only answer a preview: the messages, the requests and the estimated cost in US dollars. Show it to the user. Call again with confirm true to start. More than ${BATCH_THRESHOLD} requests go as one Message Batch at half price, which can take up to 24 hours: read its progress with jobs. Only one run can go at a time. Each person can preview or start ${PLANS_PER_WINDOW} runs in ${PLAN_WINDOW_MINUTES} minutes. The daily translation limits of set apply. You must be able to push to the repo.`,
 			inputSchema: translateInputSchema,
 			annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
 		},

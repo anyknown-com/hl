@@ -232,13 +232,12 @@ describe("jobs", () => {
 			day: new Date().toISOString().slice(0, 10),
 			translations: TRANSLATIONS_PER_DAY - 2,
 			writes: [],
+			plans: [],
 		}
 
 		const limited = { status: 429, body: { error: expect.stringContaining("Only 2 of your") } }
 
-		await runInDurableObject(writer(), (_, state) =>
-			state.storage.kv.put("usage:1+ana@users.noreply.github.com", usage),
-		)
+		await runInDurableObject(writer(), (_, state) => state.storage.kv.put("usage:1", usage))
 
 		expect(await post("/api/jobs/preview", {})).toEqual(limited)
 		expect(await post("/api/jobs", {})).toEqual(limited)

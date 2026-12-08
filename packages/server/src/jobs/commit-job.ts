@@ -1,5 +1,5 @@
 import type { Applied } from "@anyknown/hl/core"
-import { appToken } from "../github"
+import { appToken, userCanPush } from "../github"
 import { builtAt } from "../write/built-at"
 import { commitBuilt } from "../write/commit-built"
 import type { Write } from "../write/types"
@@ -25,6 +25,15 @@ export async function commitJob(jobs: Jobs, id: string, run: Run): Promise<void>
 	}
 
 	const token = await appToken(env)
+
+	if (!(await userCanPush(env, token, run.author.id))) {
+		const error = `${run.author.login} can no longer push to ${env.REPO}, so nothing was committed.`
+
+		endJob(store, id, { status: "failed", error }, { type: "error", error })
+
+		return
+	}
+
 	const write: Write = { env, token, author: run.author, builtAt: builtAt(), message: translateMessage(job) }
 
 	const build: Parameters<typeof commitBuilt>[1] = (base, project) =>

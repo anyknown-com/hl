@@ -17,10 +17,26 @@ export async function retryRound(
 	const batches = failing.map((index) => retryBatch(slotResult(slots[index])))
 	const messages = messageCount(batches)
 	const kind = failing.length > batchThreshold(env) ? "batch" : "direct"
-	const batchId = kind === "batch" ? await submitBatch(env, batches, failing) : undefined
+	const quota = new UserQuota(kv, run.author.id)
+	const limited = quota.reserve(messages)
+
+	if (limited !== undefined) {
+		store.log(id, { type: "error", error: limited.error })
+		store.saveRun(id, { ...run, phase: "commit", nextAt: Date.now() })
+
+		return
+	}
+
+	quota.spend(messages)
+
+	const refund = (error: unknown) => {
+		quota.refund(messages)
+		throw error
+	}
+
+	const batchId = kind === "batch" ? await submitBatch(env, batches, failing).catch(refund) : undefined
 	const now = Date.now()
 
-	new UserQuota(kv, run.author.email).spend(messages)
 	store.update(id, (job) => ({
 		requests: job.requests + failing.length,
 		counts: { ...NO_COUNTS, processing: failing.length },

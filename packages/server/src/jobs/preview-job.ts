@@ -8,7 +8,8 @@ import { runningBulk } from "./running-bulk"
 import type { JobRequest, Jobs, PreviewResult } from "./types"
 
 export async function previewJob(jobs: Jobs, author: Author, request: JobRequest): Promise<PreviewResult> {
-	const busy = runningBulk(jobs.store)
+	const quota = new UserQuota(jobs.kv, author.id)
+	const busy = runningBulk(jobs.store) ?? quota.startPlan()
 
 	if (busy !== undefined) return busy
 
@@ -17,7 +18,6 @@ export async function previewJob(jobs: Jobs, author: Author, request: JobRequest
 	if (planned.status === "invalid") return planned
 
 	const { batches, locales, namespaces } = planned
-	const quota = new UserQuota(jobs.kv, author.email)
 	const messages = messageCount(batches)
 	const limited = messages === 0 ? undefined : quota.reserve(messages)
 	const kind = batches.length > batchThreshold(jobs.env) ? "batch" : "direct"

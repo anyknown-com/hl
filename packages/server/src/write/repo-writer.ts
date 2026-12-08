@@ -36,15 +36,15 @@ export class RepoWriter extends DurableObject<Env> {
 	}
 
 	async startJob(author: Author, request: JobRequest): Promise<StartResult> {
-		const started = await startJob(this.#jobs, author, request)
+		const started = await this.#inTurn(() => startJob(this.#jobs, author, request))
 
 		await this.#schedule()
 
 		return started
 	}
 
-	async cancelJob(id: string, by: string): Promise<CancelResult> {
-		const canceled = await cancelJob(this.#jobs, id, by)
+	async cancelJob(id: string, by: Author, admin: boolean): Promise<CancelResult> {
+		const canceled = await this.#inTurn(() => cancelJob(this.#jobs, id, by, admin))
 
 		await this.#schedule()
 
@@ -86,7 +86,7 @@ export class RepoWriter extends DurableObject<Env> {
 		change: Change,
 		onStep?: (step: SaveStep) => void,
 	): Promise<Written> {
-		const quota = new UserQuota(this.ctx.storage.kv, author.email)
+		const quota = new UserQuota(this.ctx.storage.kv, author.id)
 		const job = new SaveJob(this.#store, author.login)
 		const step = (next: SaveStep) => void Promise.resolve(onStep?.(next)).catch(() => undefined)
 		const limited = quota.startWrite()

@@ -1,11 +1,11 @@
 import {
-	HOUR_MS,
+	PLAN_WINDOW,
 	SERVER_TRANSLATIONS_PER_DAY,
 	SERVER_USAGE_KEY,
 	TRANSLATIONS_PER_DAY,
-	WRITES_PER_HOUR,
+	WRITE_WINDOW,
 } from "./constants"
-import type { DailyTranslations, Limited, Usage } from "./types"
+import type { DailyTranslations, Limited, RateWindow, Usage } from "./types"
 
 const limited = (error: string): Limited => ({ status: "limited", error })
 
@@ -15,25 +15,17 @@ export class UserQuota {
 	readonly #kv: SyncKvStorage
 	readonly #key: string
 
-	constructor(kv: SyncKvStorage, user: string) {
+	constructor(kv: SyncKvStorage, user: number) {
 		this.#kv = kv
 		this.#key = `usage:${user}`
 	}
 
 	startWrite(): Limited | undefined {
-		const now = Date.now()
-		const usage = this.#usage()
-		const writes = usage.writes.filter((at) => at > now - HOUR_MS)
+		return this.#startIn(WRITE_WINDOW)
+	}
 
-		if (writes.length >= WRITES_PER_HOUR) {
-			const minutes = Math.ceil((writes[0] + HOUR_MS - now) / 60_000)
-
-			return limited(`You made ${WRITES_PER_HOUR} writes in the last hour. Try again in ${minutes} minutes.`)
-		}
-
-		this.#kv.put(this.#key, { ...usage, writes: [...writes, now] })
-
-		return undefined
+	startPlan(): Limited | undefined {
+		return this.#startIn(PLAN_WINDOW)
 	}
 
 	reserve(translations: number): Limited | undefined {
@@ -64,6 +56,10 @@ export class UserQuota {
 		)
 	}
 
+	refund(translations: number): void {
+		this.spend(-translations)
+	}
+
 	spend(translations: number): void {
 		const usage = this.#usage()
 		const server = this.#serverUsage()
@@ -72,11 +68,29 @@ export class UserQuota {
 		this.#kv.put(SERVER_USAGE_KEY, { ...server, translations: server.translations + translations })
 	}
 
+	#startIn({ field, limit, ms, done }: RateWindow): Limited | undefined {
+		const now = Date.now()
+		const usage = this.#usage()
+		const recent = usage[field].filter((at) => at > now - ms)
+
+		if (recent.length >= limit) {
+			const minutes = Math.ceil((recent[0] + ms - now) / 60_000)
+
+			return limited(`${done} Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`)
+		}
+
+		this.#kv.put(this.#key, { ...usage, [field]: [...recent, now] })
+
+		return undefined
+	}
+
 	#usage(): Usage {
 		const day = today()
 		const stored = this.#kv.get<Usage>(this.#key)
 
-		return stored?.day === day ? stored : { writes: stored?.writes ?? [], day, translations: 0 }
+		return stored?.day === day
+			? stored
+			: { writes: stored?.writes ?? [], plans: stored?.plans ?? [], day, translations: 0 }
 	}
 
 	#serverUsage(): DailyTranslations {

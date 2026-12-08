@@ -77,11 +77,13 @@ export type PreviewResult = ({ status: "preview" } & Preview) | Limited | Invali
 
 export type StartResult = { status: "started"; job: Job } | Limited | Invalid | Busy
 
-export type CancelResult = { status: "canceled"; job: Job } | { status: "missing" } | Invalid
+export type Forbidden = { status: "forbidden"; error: string }
 
-export type Planned =
-	| { status: "planned"; batches: Batch[]; locales: string[]; namespaces: string[] }
-	| Invalid
+export type CancelResult = { status: "canceled"; job: Job } | { status: "missing" } | Invalid | Forbidden
+
+export type Plan = { status: "planned"; batches: Batch[]; locales: string[]; namespaces: string[] }
+
+export type Planned = Plan | Invalid
 
 export type Slot = { batch: Batch; translated: [string, string][]; failed: [string, string][] }
 

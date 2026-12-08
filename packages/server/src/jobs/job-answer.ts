@@ -1,6 +1,6 @@
 import type { CancelResult, PreviewResult, StartResult } from "./types"
 
-type Answer = { status: 200 | 202 | 404 | 409 | 422 | 429; body: object }
+type Answer = { status: 200 | 202 | 403 | 404 | 409 | 422 | 429; body: object }
 
 export function jobAnswer(result: PreviewResult | StartResult | CancelResult): Answer {
 	switch (result.status) {
@@ -15,6 +15,8 @@ export function jobAnswer(result: PreviewResult | StartResult | CancelResult): A
 			return { status: 200, body: { job: result.job } }
 		case "busy":
 			return { status: 409, body: { error: "A bulk run is already running.", job: result.job } }
+		case "forbidden":
+			return { status: 403, body: { error: result.error } }
 		case "missing":
 			return { status: 404, body: { error: "There is no such job." } }
 		case "invalid":
