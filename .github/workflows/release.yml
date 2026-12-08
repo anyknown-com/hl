@@ -33,6 +33,9 @@ jobs:
       - run: pnpm check
       - run: pnpm test
 
+      # The README lives at the repo root; npm shows the one inside the package.
+      - run: cp README.md packages/hl/README.md
+
       # prepublishOnly already ran above, so skip scripts.
       # Auth is OIDC: the trusted publisher on npmjs.com binds @anyknown/hl to anyknown-com/hl / release.yml.
       # Prerelease tags (vX.Y.Z-alpha.N) go to the dist-tag "next".

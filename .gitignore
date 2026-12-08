@@ -4,3 +4,4 @@ dist
 *.tsbuildinfo
 .build
 .swiftpm
+packages/hl/README.md

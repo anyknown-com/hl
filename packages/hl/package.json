@@ -22,7 +22,7 @@
 		"directory": "packages/hl"
 	},
 	"bin": {
-		"hl": "./dist/cli.js"
+		"hl": "dist/cli.js"
 	},
 	"files": [
 		"dist",
