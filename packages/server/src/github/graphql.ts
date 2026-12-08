@@ -6,7 +6,7 @@ import { graphqlSchema } from "./schemas"
 export async function graphql<T extends z.ZodType>(
 	token: string,
 	query: string,
-	variables: Record<string, unknown>,
+	variables: Record<string, string>,
 	schema: T,
 ): Promise<z.output<T>> {
 	const body = JSON.stringify({ query, variables })

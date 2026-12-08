@@ -3,14 +3,19 @@ import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { HistoryEntry, HistoryPage } from "../src/history"
 import { catalogFiles } from "./catalog-files"
+import { countedEnv } from "./counted-env"
 import type { FakeGitHub } from "./fake-github"
 import { installFakeGitHub } from "./install-fake-github"
 import { logIn } from "./log-in"
 import { sessionCookie } from "./session-cookie"
-import { call } from "./worker"
+import { call, ORIGIN } from "./worker"
+
+const FREE_PLAN_ROOM = 40
 
 let fake: FakeGitHub
 let cookie: string
+let bindings: ReturnType<typeof countedEnv>
+let costs: number[]
 
 beforeEach(async () => {
 	fake = installFakeGitHub()
@@ -21,6 +26,8 @@ beforeEach(async () => {
 		date: "2026-12-01T00:00:00Z",
 	})
 	cookie = sessionCookie(await logIn(fake.person("ana", { push: false, pull: true })))
+	bindings = countedEnv()
+	costs = []
 })
 
 afterEach(async () => {
@@ -28,7 +35,37 @@ afterEach(async () => {
 	await reset()
 })
 
-const read = async <T = HistoryPage>(path: string) => (await call(path, { headers: { cookie } })).json<T>()
+const send = async (path: string) => {
+	const before = fake.calls + bindings.count()
+	const response = await call(path, { headers: { cookie } }, bindings.env)
+
+	const cost = fake.calls + bindings.count() - before
+
+	if (cost > FREE_PLAN_ROOM) throw new Error(`${path} made ${cost} subrequests`)
+
+	costs.push(cost)
+
+	return response
+}
+
+const read = async <T = HistoryPage>(path: string) => (await send(path)).json<T>()
+
+const follow = async (path: string) => {
+	const answers = [await read(path)]
+
+	const more = (cursor: string) => {
+		const url = new URL(path, ORIGIN)
+
+		url.searchParams.set("cursor", cursor)
+
+		return `${url.pathname}${url.search}`
+	}
+
+	// oxlint-disable-next-line no-await-in-loop
+	while (answers.at(-1)!.remaining > 0) answers.push(await read(more(answers.at(-1)!.cursor!)))
+
+	return { answers, entries: answers.flatMap(({ entries }) => entries), last: answers.at(-1)! }
+}
 
 const after = ({ changes }: HistoryEntry) => changes[0].messages.en.after
 
@@ -96,14 +133,28 @@ describe("change history", () => {
 			await fake.push({ "i18n/en/app.json": JSON.stringify({ hello: `Hello ${index}`, bye: "Bye" }) })
 		}
 
-		const first = await read("/api/history")
-		const second = await read(`/api/history?cursor=${encodeURIComponent(first.cursor!)}`)
+		const first = await follow("/api/history")
+		const second = await follow(`/api/history?cursor=${encodeURIComponent(first.last.cursor!)}`)
 
 		expect(first.entries).toHaveLength(20)
 		expect(first.entries.map(after).slice(0, 2)).toEqual(["Hello 25", "Hello 24"])
 		expect(second.entries.map(after)).toEqual(["Hello 5", "Hello 4", "Hello 3", "Hello 2", "Hello 1", "Bye"])
-		expect(second.cursor).toBeNull()
+		expect(second.last.cursor).toBeNull()
 		expect((await call("/api/history?cursor=nonsense", { headers: { cookie } })).status).toBe(400)
+	})
+
+	it("answers a cold page that needs more than one request can make in two parts, none lost or repeated", async () => {
+		for (let index = 1; index <= 7; index++) {
+			// oxlint-disable-next-line no-await-in-loop
+			await fake.push({ "i18n/de/app.json": JSON.stringify({ hello: `Hallo ${index}` }) })
+		}
+
+		const { answers, entries } = await follow("/api/history")
+
+		expect(answers.map(({ remaining }) => remaining > 0)).toEqual([true, false])
+		expect(entries.map(({ sha }) => sha)).toEqual(fake.git.firstParents(fake.commit))
+		expect(answers[1].cursor).toBeNull()
+		expect(costs.every((cost) => cost <= FREE_PLAN_ROOM)).toBe(true)
 	})
 
 	it("reads a page and a commit again from the private bucket, with no GitHub call", async () => {

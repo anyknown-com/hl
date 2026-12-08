@@ -5,6 +5,7 @@ const sha = (digit: string) => digit.repeat(40)
 export const testHistory: HistoryPage = {
 	cursor: null,
 	scanned: 2,
+	remaining: 0,
 	entries: [
 		{
 			sha: sha("a"),

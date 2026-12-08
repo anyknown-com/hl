@@ -135,6 +135,7 @@ describe("MCP end to end", () => {
 
 		expect(history.body).toMatchObject({
 			cursor: null,
+			remaining: 0,
 			entries: [
 				{ commit: github.commit, author: "ana", message: "hl: set app.title", changes: [mailbox] },
 				{

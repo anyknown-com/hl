@@ -1,12 +1,13 @@
-import { currentHead } from "../catalog"
 import type { Env } from "../types"
-import { catalogPaths } from "./catalog-paths"
-import { historyEntry } from "./history-entry"
-import { historyPath } from "./history-path"
-import { listCommits } from "./list-commits"
+import { historyHead } from "./history-head"
+import { newPage } from "./new-page"
+import { pageAnswer } from "./page-answer"
+import { pageKey } from "./page-key"
+import { readObject } from "./read-object"
+import { readRecords } from "./read-records"
 import { readVersions } from "./read-versions"
-import { recordCommits } from "./record-commits"
-import type { Cursor, HistoryFilter, HistoryPage } from "./types"
+import { startRun } from "./start-run"
+import type { Cursor, HistoryFilter, HistoryPage, Page } from "./types"
 
 export async function readHistory(
 	env: Env,
@@ -14,33 +15,23 @@ export async function readHistory(
 	first: number,
 	cursor?: Cursor,
 ): Promise<HistoryPage> {
-	const head = await currentHead(env)
-	const paths = catalogPaths(env, head.config)
-	const start = cursor?.start ?? head.commit
-	const path = historyPath(paths.catalog, filter)
+	const run = startRun(env)
+	const head = cursor === undefined ? await historyHead(run) : undefined
+	const input = { start: cursor?.start ?? head!.commit, after: cursor?.after ?? "", first, filter }
+	const key = await pageKey(run, input)
+	const stored = await readObject<Page>(run, key)
+	const page = stored ?? (await newPage(run, input, head))
 
-	const listing = await listCommits(env, {
-		start,
-		after: cursor?.after,
-		first,
-		path,
-		author: filter.author,
-		paths,
-	})
+	if (page === undefined) return { entries: [], cursor: null, scanned: 0, remaining: 0 }
 
-	if (listing === undefined) return { entries: [], cursor: null, scanned: 0 }
+	const versions = await readVersions(run)
 
-	const [records, versions] = await Promise.all([
-		recordCommits(env, paths.catalog, listing.commits),
-		readVersions(env),
-	])
+	run.budget.spend()
 
-	const narrowed = filter.key !== undefined || filter.locale !== undefined
-	const entries = records.map((record) => historyEntry(record, versions, filter))
+	const records = await readRecords(run, page, stored !== undefined)
 
-	return {
-		entries: narrowed ? entries.filter(({ changes }) => changes.length > 0) : entries,
-		cursor: listing.next === null ? null : `${start}:${listing.next}`,
-		scanned: records.length,
-	}
+	if (stored === undefined || records.length > page.records.length)
+		await env.STUDIO_BUCKET.put(key, JSON.stringify({ ...page, records }))
+
+	return pageAnswer(input, page, records, versions, cursor)
 }

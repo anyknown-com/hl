@@ -1,12 +1,12 @@
-import { useMemo, useState } from "hono/jsx/dom"
-import { loadHistory } from "./load-history"
-import { nextFeed } from "./next-feed"
+import { useMemo, useRef, useState } from "hono/jsx/dom"
+import { followHistory } from "./follow-history"
 import type { Feed, HistoryFilter } from "./types"
 
-const EMPTY: Feed = { entries: [], cursor: null, scanned: 0, status: "loading" }
+const EMPTY: Feed = { entries: [], cursor: null, scanned: 0, remaining: 0, pageRead: 0, status: "loading" }
 
 export function useHistory(filter: HistoryFilter) {
 	const [feed, setFeed] = useState(EMPTY)
+	const turnRef = useRef(0)
 	const query = JSON.stringify(filter)
 
 	const start = useMemo(() => {
@@ -15,23 +15,27 @@ export function useHistory(filter: HistoryFilter) {
 		return (element: HTMLElement | null) => {
 			if (element === null) return
 
-			let live = true
+			const mine = ++turnRef.current
 
-			void loadHistory(asked, null).then((answer) => live && setFeed(nextFeed(EMPTY, answer)))
+			void followHistory(asked, null, setFeed, () => turnRef.current === mine)
 
 			return () => {
-				live = false
+				turnRef.current++
 			}
 		}
 	}, [query])
 
-	const more = async () => {
+	const more = () => {
+		const mine = ++turnRef.current
+
 		setFeed((current) => ({ ...current, status: "loading" }))
-
-		const answer = await loadHistory(filter, feed.cursor)
-
-		setFeed((current) => nextFeed(current, answer))
+		void followHistory(filter, feed.cursor, setFeed, () => turnRef.current === mine)
 	}
 
-	return { feed, start, more }
+	const stop = () => {
+		turnRef.current++
+		setFeed((current) => ({ ...current, status: "stopped" }))
+	}
+
+	return { feed, start, more, stop }
 }

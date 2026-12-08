@@ -1,5 +1,4 @@
 export { currentCatalog } from "./current-catalog"
-export { currentHead } from "./current-head"
 export { findEntry } from "./find-entry"
 export { refreshCatalog } from "./refresh-catalog"
 export { searchEntries } from "./search-entries"

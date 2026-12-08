@@ -1,13 +1,12 @@
 import { joinPath } from "@anyknown/hl/core"
-import type { Env } from "../types"
 import { readTrees } from "./read-trees"
+import type { Run } from "./run"
 import type { ChangedFile, TreeEntry, Walk } from "./types"
 
 const side = (entry: TreeEntry | undefined, type: string) => (entry?.type === type ? entry.oid : undefined)
 
 export async function changedFiles(
-	env: Env,
-	token: string,
+	run: Run,
 	roots: [string | null, string | null][],
 ): Promise<ChangedFile[][]> {
 	const files: ChangedFile[][] = roots.map(() => [])
@@ -19,8 +18,7 @@ export async function changedFiles(
 	while (walks.length > 0) {
 		// oxlint-disable-next-line no-await-in-loop
 		const entries = await readTrees(
-			env,
-			token,
+			run,
 			walks.flatMap(({ before, after }) => [before, after]),
 		)
 

@@ -10,20 +10,19 @@ type Props = { entry: HistoryEntry; catalog: Catalog; showKeys: boolean; actions
 
 export function HistoryItem({ entry, catalog, showKeys, actions }: Props) {
 	const [all, setAll] = useState(false)
-	const { changes, skipped } = entry
+	const { changes, tooLarge } = entry
 	const shown = all ? changes : changes.slice(0, KEYS_SHOWN)
 
 	return (
 		<li class="change">
 			<p class="change-message">{entry.message.split("\n", 1)[0]}</p>
 			<CommitMeta entry={entry} onAuthor={actions.onAuthor} />
-			{skipped !== undefined && (
+			{tooLarge === true && (
 				<p class="no-edits">
-					This commit changed {plural(skipped, "catalog file")}, too many to compare here. Open the commit to
-					see it.
+					This commit changed too many catalog files to compare here. Open the commit to see it.
 				</p>
 			)}
-			{skipped === undefined && changes.length === 0 && (
+			{tooLarge !== true && changes.length === 0 && (
 				<p class="no-edits">No message changes: this commit changed other catalog files.</p>
 			)}
 			{changes.length > 0 && (

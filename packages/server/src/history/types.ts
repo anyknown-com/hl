@@ -18,15 +18,18 @@ export type Commit = {
 
 export type Listed = Commit & { catalog: string | null; parent: string | null }
 
-export type Listing = { commits: Listed[]; next: string | null }
-
-export type Recorded = Commit & { changes: KeyChange[]; skipped?: number }
+export type Recorded = Commit & { changes: KeyChange[]; tooLarge?: true }
 
 export type Published = { version: number; exact: boolean }
 
 export type HistoryEntry = Omit<Recorded, "builtAt"> & { published?: Published | null }
 
-export type HistoryPage = { entries: HistoryEntry[]; cursor: string | null; scanned: number }
+export type HistoryPage = {
+	entries: HistoryEntry[]
+	cursor: string | null
+	scanned: number
+	remaining: number
+}
 
 export type HistoryFilter = z.output<typeof historyFilterSchema>
 
@@ -36,14 +39,11 @@ export type Versions = z.output<typeof versionsSchema>
 
 export type Paths = { catalog: string; build: string | undefined }
 
-export type Page = {
-	start: string
-	after?: string
-	first: number
-	path: string
-	author?: string
-	paths: Paths
-}
+export type Listing = { commits: Listed[]; next: string | null }
+
+export type Page = Listing & { paths: Paths; records: Recorded[] }
+
+export type PageInput = { start: string; after: string; first: number; filter: HistoryFilter }
 
 export type CatalogFile = { namespace: string; locale?: string }
 
@@ -55,6 +55,6 @@ export type TreeEntry = { name: string; type: string; oid: string }
 
 export type Walk = { pair: number; path: string; before: string | null; after: string | null }
 
-export type Computed = Pick<Recorded, "changes" | "skipped">
+export type Computed = Pick<Recorded, "changes" | "tooLarge">
 
 export type KeyEdit = { key: string; locale?: string; edit: Edit }

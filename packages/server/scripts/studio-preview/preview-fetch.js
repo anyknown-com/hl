@@ -43,9 +43,17 @@ const historyPage = (search) => {
 		}))
 		.filter((entry) => entry.changes.length > 0)
 
-	const page = entries.slice(from, from + 3)
+	const end = Math.min((Math.floor(from / 3) + 1) * 3, entries.length)
+	const to = Math.min(from + 2, end)
+	const remaining = end - to
+	const next = end < entries.length ? String(end) : null
 
-	return { entries: page, cursor: from + 3 < entries.length ? String(from + 3) : null, scanned: page.length }
+	return {
+		entries: entries.slice(from, to),
+		cursor: remaining > 0 ? String(to) : next,
+		scanned: to - from,
+		remaining,
+	}
 }
 
 for (const name of ["pushState", "replaceState"]) {

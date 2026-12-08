@@ -19,8 +19,12 @@ export const historyFilterSchema = z.object({
 
 export const cursorSchema = z
 	.string()
-	.regex(/^[\da-f]{40}:./s)
-	.transform((cursor) => ({ start: cursor.slice(0, 40), after: cursor.slice(41) }))
+	.regex(/^[\da-f]{40}\.\d+\./)
+	.transform((cursor) => {
+		const [start, offset] = cursor.split(".", 2)
+
+		return { start, offset: Number(offset), after: cursor.slice(start.length + offset.length + 2) }
+	})
 
 export const historyQuerySchema = historyFilterSchema.extend({ cursor: cursorSchema.optional() })
 

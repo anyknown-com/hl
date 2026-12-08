@@ -15,14 +15,15 @@ export async function historyTool(
 
 	const page = await readHistory(env, filter, limit, after.data)
 
-	const entries = page.entries.map(({ sha, date, author, message, published, changes }) => ({
+	const entries = page.entries.map(({ sha, date, author, message, published, tooLarge, changes }) => ({
 		commit: sha,
 		date,
 		author: author.login ?? author.name,
 		message: message.split("\n", 1)[0],
 		published,
+		tooLarge,
 		changes,
 	}))
 
-	return toolResult({ entries, cursor: page.cursor })
+	return toolResult({ entries, cursor: page.cursor, remaining: page.remaining })
 }

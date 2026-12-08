@@ -1,4 +1,5 @@
 import type { Catalog } from "../types"
+import { feedAction } from "./feed-action"
 import { feedStatus } from "./feed-status"
 import { HistoryItem } from "./history-item"
 import { narrowEntries } from "./narrow-entries"
@@ -15,9 +16,9 @@ type Props = {
 }
 
 export function HistoryFeed({ filter, only, locales, nothing, catalog, actions }: Props) {
-	const { feed, start, more } = useHistory(filter)
+	const { feed, start, more, stop } = useHistory(filter)
 	const entries = narrowEntries(feed.entries, only, locales)
-	const failed = typeof feed.status === "number"
+	const action = feedAction(feed)
 
 	return (
 		<div class="history-feed" ref={start}>
@@ -38,9 +39,9 @@ export function HistoryFeed({ filter, only, locales, nothing, catalog, actions }
 				<p class="history-status" role="status">
 					{feedStatus(feed, entries.length, nothing)}
 				</p>
-				{(failed || (feed.status === "done" && feed.cursor !== null)) && (
-					<button type="button" onClick={more}>
-						{failed ? "Try again" : "Show older changes"}
+				{action !== undefined && (
+					<button type="button" onClick={action === "Stop" ? stop : more}>
+						{action}
 					</button>
 				)}
 			</div>

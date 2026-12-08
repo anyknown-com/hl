@@ -119,6 +119,41 @@ describe("history", () => {
 		expect(texts(root, ".history-filters option")).toEqual(["All languages", "English (en)"])
 	})
 
+	it("keeps reading a page the server answers in parts, and shows how far it got", async () => {
+		const [newest, older] = testHistory.entries
+
+		const parts = [
+			{ entries: [newest], cursor: "part-2", scanned: 1, remaining: 1 },
+			{ entries: [older], cursor: null, scanned: 1, remaining: 0 },
+		]
+
+		const gate = Promise.withResolvers<void>()
+
+		const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+			if (parts.length === 1) await gate.promise
+
+			return Response.json(parts.shift())
+		})
+
+		vi.stubGlobal("fetch", fetch)
+		history.replaceState(null, "", "/studio/history")
+
+		const root = await mountStudio()
+
+		await settle()
+
+		expect(root.querySelector(".history-status")?.textContent).toBe("Reading the history: 1 of 2 commits…")
+		expect(root.querySelector(".history-foot button")?.textContent).toBe("Stop")
+
+		gate.resolve()
+		await settle()
+		await settle()
+
+		expect(urls(fetch)).toEqual(["/api/history", "/api/history?cursor=part-2"])
+		expect(texts(root, ".change-message")).toEqual(["hl: set home.title", "Add the greeting"])
+		expect(root.querySelector(".history-status")?.textContent).toBe("All 2 changes.")
+	})
+
 	it("offers a reader no Use this text", async () => {
 		historyFetch()
 

@@ -13,9 +13,12 @@ export type Run = { changed: boolean; tokens: Token[] }
 
 export type Side = "before" | "after"
 
+export type FeedStatus = "loading" | "stopped" | "done" | number
+
 export type Feed = Omit<HistoryPage, "entries"> & {
 	entries: HistoryEntry[]
-	status: "loading" | "done" | number
+	pageRead: number
+	status: FeedStatus
 }
 
 export type HistoryActions = {
