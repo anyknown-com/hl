@@ -1,3 +1,5 @@
+import { Icon } from "./icon"
+import { localeProblems } from "./locale-problems"
 import { localeRole } from "./locale-role"
 import { MessageCell } from "./message-cell"
 import type { Catalog, Draft, Entry } from "./types"
@@ -20,23 +22,29 @@ export function EntryRow({ entry, index, columns, catalog, current, draft, onOpe
 					<button
 						type="button"
 						class="key"
+						title={entry.description}
 						aria-current={current ? "true" : undefined}
 						onClick={() => onOpen(entry.key)}
 					>
 						{entry.key}
 					</button>
-					{draft !== undefined && <span class="tag edited">Edited</span>}
-					<span class="description">{entry.description}</span>
+					{draft !== undefined && <span class="edited">Edited</span>}
+					{entry.problems.length > 0 && (
+						<span class="alert" role="img" aria-label="Check error" title="Check error">
+							<Icon name="alert" />
+						</span>
+					)}
 				</div>
 			</th>
 			{columns.map((locale) => (
 				<MessageCell
 					key={locale}
-					entry={entry}
+					entryKey={entry.key}
 					locale={locale}
 					text={draft?.[locale] ?? entry.messages[locale]}
 					role={localeRole(catalog, locale)}
-					locales={catalog.locales}
+					stale={entry.stale.includes(locale)}
+					problems={localeProblems(entry, locale, catalog.locales)}
 					onOpen={onOpen}
 				/>
 			))}

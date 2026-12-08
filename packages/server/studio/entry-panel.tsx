@@ -1,4 +1,5 @@
 import { draftProblems } from "./draft-problems"
+import { Icon } from "./icon"
 import { LocaleMessage } from "./locale-message"
 import { localeProblems } from "./locale-problems"
 import { localeRole } from "./locale-role"
@@ -23,6 +24,7 @@ type Props = {
 export function EntryPanel({ entry, catalog, repo, canEdit, draft, saved, saving, ...actions }: Props) {
 	const live = draft === undefined ? {} : draftProblems(catalog, entry, draft)
 	const keyIssues = entry.problems.filter((problem) => problemLocale(problem, catalog.locales) === undefined)
+	const others = catalog.locales.filter((locale) => locale !== catalog.source)
 
 	const problems = (locale: string) => {
 		if (draft === undefined || !catalog.human.includes(locale))
@@ -31,37 +33,53 @@ export function EntryPanel({ entry, catalog, repo, canEdit, draft, saved, saving
 		return live[locale] === undefined ? [] : [live[locale]]
 	}
 
+	const message = (locale: string) => (
+		<LocaleMessage
+			key={locale}
+			locale={locale}
+			role={localeRole(catalog, locale)}
+			text={draft?.[locale] ?? entry.messages[locale]}
+			missing={entry.missing.includes(locale)}
+			stale={entry.stale.includes(locale)}
+			problems={problems(locale)}
+			canEdit={canEdit}
+			saving={saving}
+			onInput={(text) => actions.onDraft(entry, locale, text)}
+		/>
+	)
+
 	return (
 		<section class="panel" aria-labelledby="panel-key">
 			<header class="panel-head">
 				<h2 id="panel-key" class="panel-key">
 					{entry.key}
 				</h2>
-				<button type="button" onClick={actions.onClose}>
-					Close
+				<button
+					type="button"
+					class="icon-button"
+					aria-label="Close"
+					title="Close (Esc)"
+					aria-keyshortcuts="Escape"
+					onClick={actions.onClose}
+				>
+					<Icon name="close" />
 				</button>
 			</header>
-			<p class="description">{entry.description ?? "No description."}</p>
-			{keyIssues.map(({ file, issue }) => (
-				<p key={issue} class="problem">
-					<code>{file}</code> {issue}
-				</p>
-			))}
-			<div class="messages">
-				{catalog.locales.map((locale) => (
-					<LocaleMessage
-						key={locale}
-						locale={locale}
-						role={localeRole(catalog, locale)}
-						text={draft?.[locale] ?? entry.messages[locale]}
-						missing={entry.missing.includes(locale)}
-						stale={entry.stale.includes(locale)}
-						problems={problems(locale)}
-						canEdit={canEdit}
-						saving={saving}
-						onInput={(text) => actions.onDraft(entry, locale, text)}
-					/>
+			<div class="panel-body">
+				<p class="description">{entry.description ?? "No description."}</p>
+				{keyIssues.map(({ file, issue }) => (
+					<p key={issue} class="problem">
+						<Icon name="alert" />
+						<span>
+							<code>{file}</code> {issue}
+						</span>
+					</p>
 				))}
+				<div class="messages">
+					{message(catalog.source)}
+					{others.length > 0 && <h3 class="messages-heading">Translations</h3>}
+					{others.map(message)}
+				</div>
 			</div>
 			{canEdit && (
 				<SaveBar

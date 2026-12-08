@@ -7,7 +7,10 @@ export async function mountStudio(access: Boot["access"] = "write"): Promise<HTM
 	const root = document.createElement("div")
 
 	document.body.replaceChildren(root)
-	render(<Studio boot={{ login: "ana", access, repo: "acme/app" }} catalog={testCatalog} />, root)
+	render(
+		<Studio boot={{ login: "ana", access, repo: "acme/app", branch: "main" }} catalog={testCatalog} />,
+		root,
+	)
 	await settle()
 
 	return root

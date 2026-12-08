@@ -1,8 +1,9 @@
 import { ROLE_LABELS } from "./constants"
 import { editorId } from "./editor-id"
-import { fieldValue } from "./field-value"
+import { Icon } from "./icon"
 import { localeName } from "./locale-name"
-import { StatusTags } from "./status-tags"
+import { MessageEditor } from "./message-editor"
+import { MessageText } from "./message-text"
 import type { Role } from "./types"
 
 type Props = {
@@ -49,25 +50,29 @@ export function LocaleMessage({
 				) : (
 					<span class="language">{language}</span>
 				)}
+				{stale && <span class="state stale">Stale</span>}
+				{missing && <span class="state missing">Missing</span>}
 				<span class="role">{caption}</span>
-				<StatusTags missing={missing} stale={stale} problems={[]} />
 			</div>
-			{editable ? (
-				<textarea
+			{editable && (
+				<MessageEditor
 					id={id}
-					rows={2}
-					value={text ?? ""}
-					readOnly={saving}
-					aria-invalid={problems.length > 0 ? "true" : undefined}
-					aria-describedby={problems.length > 0 ? problemId : undefined}
-					onInput={(event) => onInput(fieldValue(event))}
+					text={text ?? ""}
+					saving={saving}
+					problemId={problems.length > 0 ? problemId : undefined}
+					onInput={onInput}
 				/>
-			) : (
-				<p class="text">{text}</p>
 			)}
+			{!editable && text !== undefined && (
+				<p class="text">
+					<MessageText text={text} />
+				</p>
+			)}
+			{!editable && text === undefined && <p class="slot-text">Not translated yet</p>}
 			{problems.length > 0 && (
 				<p id={problemId} class="problem">
-					{problems.join(" ")}
+					<Icon name="alert" />
+					<span>{problems.join(" ")}</span>
 				</p>
 			)}
 		</div>

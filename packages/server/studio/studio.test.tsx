@@ -23,6 +23,18 @@ const toggle = async (root: HTMLElement, label: string) => {
 	await settle()
 }
 
+const pickLanguage = async (root: HTMLElement, locale: string) => {
+	root.querySelector<HTMLAnchorElement>(`.languages a[href*="locale=${locale}"]`)!.click()
+	await settle()
+}
+
+const press = async (key: string) => {
+	;(document.activeElement ?? document.body).dispatchEvent(
+		new KeyboardEvent("keydown", { key, bubbles: true }),
+	)
+	await settle()
+}
+
 const open = async (root: HTMLElement, key: string) => {
 	;[...root.querySelectorAll<HTMLButtonElement>("tbody .key")]
 		.find((button) => button.textContent === key)!
@@ -68,7 +80,7 @@ describe("studio", () => {
 
 		await toggle(root, "Check errors")
 		await toggle(root, "Missing")
-		await enter(field<HTMLSelectElement>(root, "select"), "zh-Hant")
+		await pickLanguage(root, "zh-Hant")
 		expect(rowKeys(root)).toEqual([])
 		expect(columns(root)).toEqual(["en", "zh-Hant"])
 		expect(location.search).toBe("?locale=zh-Hant&missing=true")
@@ -82,6 +94,30 @@ describe("studio", () => {
 		expect(rowKeys(root)).toEqual(["home.greeting"])
 		expect(field<HTMLInputElement>(root, "input[type=search]").value).toBe("home")
 		expect(columns(root)).toEqual(["en", "fr"])
+	})
+
+	it("moves the selected row with the arrow keys, opens it with Enter and closes it with Escape", async () => {
+		const root = await mountStudio()
+		const current = () => root.querySelector(".entry.current .key")?.textContent
+
+		await press("ArrowDown")
+		await press("ArrowDown")
+		expect(current()).toBe("home.greeting")
+
+		await press("ArrowUp")
+		await press("ArrowUp")
+		expect(current()).toBe("files.count")
+		expect(root.querySelector(".panel")).toBeNull()
+
+		await press("Enter")
+		expect(field(root, "#panel-key").textContent).toBe("files.count")
+
+		await press("ArrowDown")
+		expect(field(root, "#panel-key").textContent).toBe("home.greeting")
+
+		await press("Escape")
+		expect(root.querySelector(".panel")).toBeNull()
+		expect(current()).toBe("home.greeting")
 	})
 
 	it("marks an invalid ICU message as you type and never sends it", async () => {

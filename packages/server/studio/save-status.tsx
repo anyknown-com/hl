@@ -14,5 +14,5 @@ export function SaveStatus({ blocked, edited, saved, saving, repo }: Props) {
 	if (blocked) return <p class="problem">Fix the marked messages before saving.</p>
 	if (saved !== undefined) return <SaveAnswerText answer={saved} repo={repo} />
 
-	return edited ? <p>Unsaved changes. Saving writes one commit and translates the other locales.</p> : null
+	return edited ? <p>Unsaved. Saving writes one commit and translates the other languages.</p> : null
 }

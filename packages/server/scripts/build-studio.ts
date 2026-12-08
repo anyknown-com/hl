@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { rolldown } from "rolldown"
 
 const options = { input: "studio/main.tsx", tsconfig: "studio/tsconfig.json", platform: "browser" } as const
-const names = ["base", "layout", "table", "panel"]
+const names = ["base", "layout", "sidebar", "table", "panel"]
 const types = "export declare const script: string\nexport declare const style: string\n"
 const { output } = await (await rolldown(options)).generate({ format: "esm", minify: true })
 const sheets = await Promise.all(names.map((name) => readFile(`studio/styles/${name}.css`, "utf8")))

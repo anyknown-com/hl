@@ -1,5 +1,6 @@
 import { useCallback, useState } from "hono/jsx/dom"
 import { ROW_REM } from "./constants"
+import { EmptyGrid } from "./empty-grid"
 import { EntryRow } from "./entry-row"
 import { LocaleHeading } from "./locale-heading"
 import { localeRole } from "./locale-role"
@@ -43,7 +44,7 @@ export function EntryTable({ entries, columns, catalog, selected, drafts, onOpen
 
 	return (
 		<div class="table-scroll" ref={measure} onScroll={scroll} style={{ "--row": `${ROW_REM}rem` }}>
-			<table class="entries" aria-rowcount={entries.length + 1}>
+			<table class="entries" aria-label="Keys" aria-rowcount={entries.length + 1}>
 				<colgroup>
 					<col class="key-column" />
 					{columns.map((locale) => (
@@ -79,14 +80,7 @@ export function EntryTable({ entries, columns, catalog, selected, drafts, onOpen
 					)}
 				</tbody>
 			</table>
-			{entries.length === 0 && (
-				<p class="empty">
-					No keys match.{" "}
-					<button type="button" onClick={onClear}>
-						Clear the search and filters
-					</button>
-				</p>
-			)}
+			{entries.length === 0 && <EmptyGrid catalogEmpty={catalog.entries.length === 0} onClear={onClear} />}
 		</div>
 	)
 }

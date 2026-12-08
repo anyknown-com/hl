@@ -12,8 +12,10 @@ const reason = loaded === 0 ? "The server could not be reached." : `The server a
 if (loaded === 401) location.assign(LOGIN_PATH)
 else if (typeof loaded === "number")
 	render(
-		<Notice title="The catalog could not be read">
-			<p>{reason} Reload the page to try again.</p>
+		<Notice title="The catalog could not be read" detail={reason}>
+			<button type="button" onClick={() => location.reload()}>
+				Reload
+			</button>
 		</Notice>,
 		root,
 	)

@@ -31,7 +31,9 @@ describe("studio page", () => {
 		const cookie = sessionCookie(await logIn(fake.person("ana", { push: false, pull: true })))
 		const page = await (await call("/studio", { headers: { cookie } })).text()
 
-		expect(page).toContain('<body data-login="ana" data-access="read" data-repo="anyknown-com/loop">')
+		expect(page).toContain(
+			'<body data-login="ana" data-access="read" data-repo="anyknown-com/loop" data-branch="main">',
+		)
 		expect(page).toContain('<script type="module">')
 	})
 })

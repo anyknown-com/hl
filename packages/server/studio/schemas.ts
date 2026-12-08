@@ -1,6 +1,14 @@
 import { z } from "zod"
+import { filterSchema } from "../src/schemas"
 
-export const bootSchema = z.object({ login: z.string(), access: z.enum(["read", "write"]), repo: z.string() })
+export const bootSchema = z.object({
+	login: z.string(),
+	access: z.enum(["read", "write"]),
+	repo: z.string(),
+	branch: z.string(),
+})
+
+export const studioFilterSchema = filterSchema.extend({ namespace: z.string().optional() })
 
 export const savedSchema = z.object({
 	commit: z.string(),
