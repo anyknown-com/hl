@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "HL", targets: ["HL"]),
     ],
     targets: [
-        .target(name: "HL", path: "swift/Sources/HL"),
+        .target(name: "HL", path: "swift/Sources/HL", resources: [.process("Resources")]),
         .testTarget(
             name: "HLTests",
             dependencies: ["HL"],
