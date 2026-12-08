@@ -3,10 +3,10 @@ import { claudeClient } from "./claude-client"
 import { editFiles } from "./edit-files"
 import { editProblems } from "./edit-problems"
 import { translatedBuild } from "./translated-build"
-import type { Base, Built, Limited, Project, Refused, Write } from "./types"
+import type { Base, Built, ChangeWrite, Limited, Project, Refused } from "./types"
 
 export async function buildChange(
-	write: Write,
+	write: ChangeWrite,
 	{ config }: Base,
 	project: Project,
 ): Promise<Built | Refused | Limited> {
@@ -18,7 +18,13 @@ export async function buildChange(
 	if (problems.length > 0) return { status: "problems", problems }
 	if (edit.files.size === 0) return { status: "built", entries: [], translated: {} }
 
-	const rehearsal = await translatedBuild(write, config, project, edit.files, standInClient)
+	const rehearsal = await translatedBuild(
+		{ ...write, onStep: undefined },
+		config,
+		project,
+		edit.files,
+		standInClient,
+	)
 
 	if (rehearsal.status === "problems") return rehearsal
 
@@ -30,5 +36,14 @@ export async function buildChange(
 
 	if (limited !== undefined) return limited
 
-	return translatedBuild(write, config, project, edit.files, claudeClient(write.env, write.quota))
+	const locales = Object.keys(rehearsal.translated).length
+
+	write.onStep?.({
+		step: "translating",
+		locales,
+		messages: needed,
+		job: write.job.start(rehearsal.translated),
+	})
+
+	return translatedBuild(write, config, project, edit.files, claudeClient(write))
 }

@@ -39,11 +39,18 @@ export type Translated = { results: BatchResult[]; usage: Usage }
 
 export type SavedBatch = { file: string; locale: string; translated: number; files: Map<string, string> }
 
-export type TranslateInput = ProjectInput & {
-	ask: ModelClient
-	locales?: string[]
-	keys?: string[]
-	onSave?: (saved: SavedBatch) => void
+export type RunInput = ProjectInput & { keys?: string[]; onSave?: (saved: SavedBatch) => void }
+
+export type TranslateInput = RunInput & { ask: ModelClient; locales?: string[] }
+
+export type PlanInput = ProjectInput & { locales?: string[]; namespaces?: string[] }
+
+export type ApplyInput = ProjectInput & { results: BatchResult[] }
+
+export type Applied = {
+	files: Map<string, string>
+	translated: Record<string, number>
+	skipped: { locale: string; key: string; reason: string }[]
 }
 
 export type TranslateOutput = { files: Map<string, string>; problems: Problem[]; usage: Usage }

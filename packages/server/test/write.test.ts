@@ -54,7 +54,15 @@ describe("writes", () => {
 		const { parents, date } = github.git.commitOf(github.commit)!
 		const url = `https://github.com/anyknown-com/loop/commit/${github.commit}`
 
-		expect(response).toEqual({ status: 200, body: { commit: github.commit, url, translated: { de: 1 } } })
+		expect(response).toEqual({
+			status: 200,
+			body: {
+				commit: github.commit,
+				url,
+				translated: { de: 1 },
+				job: { id: expect.any(String), cost: 0.003 },
+			},
+		})
 		expect(parents).toEqual([before])
 		expect(github.writers).toEqual(["ana"])
 		expect(read("i18n/en/app.json").title).toBe("Mailbox")

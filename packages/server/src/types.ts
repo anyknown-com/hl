@@ -24,6 +24,7 @@ export type Env = {
 	GITHUB_WEBHOOK_SECRET: string
 	TOKEN_KEY: string
 	ANTHROPIC_API_KEY: string
+	BATCH_THRESHOLD?: string
 	OAUTH_PROVIDER: OAuthHelpers
 }
 

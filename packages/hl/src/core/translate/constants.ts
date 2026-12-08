@@ -10,6 +10,10 @@ export const BATCH_SIZE = 100
 
 export const PARALLEL_REQUESTS = 4
 
+export const SOURCE_CHANGED = "its human text changed while it was translated"
+
+export const NOT_TRANSLATED = "its locale is no longer translated"
+
 export const NO_USAGE = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }
 
 export const LOCK_FILE = "hl.lock.json"

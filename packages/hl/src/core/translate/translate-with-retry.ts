@@ -1,13 +1,7 @@
+import { retryBatch } from "./retry-batch"
 import { sumUsage } from "./sum-usage"
 import { translateBatches } from "./translate-batches"
 import type { Batch, BatchResult, ModelClient, Translated } from "./types"
-
-const retryBatch = ({ batch, failed }: BatchResult): Batch => ({
-	...batch,
-	messages: batch.messages
-		.filter(({ key }) => failed.has(key))
-		.map((message) => ({ ...message, rejected: failed.get(message.key) })),
-})
 
 const withRetry = (first: BatchResult, second: BatchResult | undefined): BatchResult =>
 	second === undefined

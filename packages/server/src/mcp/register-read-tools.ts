@@ -1,8 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import type { Env } from "../types"
-import { getInputSchema, searchInputSchema } from "./schemas"
+import { getInputSchema, jobsInputSchema, searchInputSchema } from "./schemas"
 import { checkTool } from "./tools/check-tool"
 import { getTool } from "./tools/get-tool"
+import { jobsTool } from "./tools/jobs-tool"
 import { searchTool } from "./tools/search-tool"
 
 const readOnly = { readOnlyHint: true, openWorldHint: false }
@@ -38,5 +39,16 @@ export function registerReadTools(server: McpServer, env: Env, repo: string): vo
 			annotations: readOnly,
 		},
 		() => checkTool(env),
+	)
+
+	server.registerTool(
+		"jobs",
+		{
+			title: "Read translation jobs",
+			description: `List the newest jobs on ${repo}, or read one job with its log. Each Claude call of this server is a job: a save that translated messages, or a bulk run started with translate. A job has its kind (direct or batch), who started it, its status, the messages and requests, the Anthropic batch id, the token usage, the cost in US dollars and the commit. Its log has a timestamped event for each step, retry and rejected translation.`,
+			inputSchema: jobsInputSchema,
+			annotations: readOnly,
+		},
+		(input) => jobsTool(env, input),
 	)
 }

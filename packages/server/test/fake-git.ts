@@ -2,11 +2,13 @@ import { gitOid } from "./git-oid"
 
 type TreeEntry = { path: string; type: string; sha: string }
 
-type Commit = { tree: string; parents: string[]; date?: string }
+type Author = { name?: string; email?: string; date?: string }
+
+type Commit = { tree: string; parents: string[]; date?: string; author?: Author; message?: string }
 
 type TreeBody = { base_tree: string; tree: { path: string; content?: string; sha?: string | null }[] }
 
-type CommitBody = { tree: string; parents: string[]; author?: { date?: string } }
+type CommitBody = { tree: string; parents: string[]; author?: Author; message?: string }
 
 export class FakeGit {
 	head = ""
@@ -78,8 +80,8 @@ export class FakeGit {
 		return this.#root(files)
 	}
 
-	async createCommit({ tree, parents, author }: CommitBody): Promise<string> {
-		return this.#commit({ tree, parents, date: author?.date })
+	async createCommit({ tree, parents, author, message }: CommitBody): Promise<string> {
+		return this.#commit({ tree, parents, date: author?.date, author, message })
 	}
 
 	async updateRef(sha: string): Promise<boolean> {

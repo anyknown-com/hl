@@ -8,11 +8,16 @@ import { writeGuard } from "./middleware/write-guard"
 import { oauthProvider, oauthRoute } from "./oauth"
 import { answerConsent } from "./routes/answer-consent"
 import { getEntry } from "./routes/get-entry"
+import { getJob } from "./routes/get-job"
 import { githubCallback } from "./routes/github-callback"
 import { githubWebhook } from "./routes/github-webhook"
 import { listEntries } from "./routes/list-entries"
+import { listJobs } from "./routes/list-jobs"
 import { logout } from "./routes/logout"
 import { me } from "./routes/me"
+import { postJob } from "./routes/post-job"
+import { postJobCancel } from "./routes/post-job-cancel"
+import { postJobPreview } from "./routes/post-job-preview"
 import { postRemove } from "./routes/post-remove"
 import { postSet } from "./routes/post-set"
 import { showConsent } from "./routes/show-consent"
@@ -38,6 +43,11 @@ app.get("/api/entries/:key{.+}", getEntry)
 app.post("/api/logout", logout)
 app.post("/api/set", writeBodyLimit, postSet)
 app.post("/api/remove", writeBodyLimit, postRemove)
+app.get("/api/jobs", listJobs)
+app.get("/api/jobs/:id", getJob)
+app.post("/api/jobs/preview", writeBodyLimit, postJobPreview)
+app.post("/api/jobs", writeBodyLimit, postJob)
+app.post("/api/jobs/:id/cancel", postJobCancel)
 
 export { RepoWriter } from "./write"
 

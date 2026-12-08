@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { SEARCH_LIMIT, SEARCH_LIMIT_MAX } from "../constants"
+import { jobRequestSchema } from "../jobs/schemas"
 import { removeBodySchema, setBodySchema } from "../schemas"
 
 export const searchInputSchema = z.object({
@@ -36,6 +37,23 @@ export const setInputSchema = z.object({
 
 export const removeInputSchema = z.object({
 	keys: removeBodySchema.shape.keys.min(1).describe('The map entries to remove, for example ["app.zone/a"].'),
+})
+
+export const jobsInputSchema = z.object({
+	id: z.string().optional().describe("A job id from the list. Without it, the newest jobs come back."),
+})
+
+export const translateInputSchema = z.object({
+	locales: jobRequestSchema.shape.locales.describe(
+		'The translated locales to fill, for example ["de", "ja"]. Empty means every translated locale.',
+	),
+	namespaces: jobRequestSchema.shape.namespaces.describe(
+		'The namespaces to fill, for example ["app"]. Empty means every namespace.',
+	),
+	confirm: z
+		.boolean()
+		.default(false)
+		.describe("false: only preview the count and the cost. true: start the run."),
 })
 
 export const tokenScopeSchema = z.object({ auth: z.object({ scope: z.array(z.string()) }) })

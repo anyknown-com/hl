@@ -62,7 +62,16 @@ describe("MCP end to end", () => {
 		const client = await connect()
 		const { tools } = await client.listTools()
 
-		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check", "set", "remove", "publish"])
+		expect(tools.map(({ name }) => name)).toEqual([
+			"search",
+			"get",
+			"check",
+			"jobs",
+			"set",
+			"remove",
+			"publish",
+			"translate",
+		])
 
 		const found = await callTool(client, "search", { text: "inbox" })
 
@@ -78,11 +87,32 @@ describe("MCP end to end", () => {
 
 		const set = await callTool(client, "set", { messages: { "app.title": { en: "Mailbox" } } })
 
+		const job = { id: expect.any(String), cost: 0.003 }
+
 		expect(set).toEqual({
 			isError: false,
-			body: { commit: github.commit, url: expect.any(String), translated: { de: 1 } },
+			body: { commit: github.commit, url: expect.any(String), translated: { de: 1 }, job },
 		})
 		expect(github.writers).toEqual(["ana"])
+
+		const jobs = await callTool(client, "jobs")
+		const saved = await callTool(client, "jobs", { id: jobs.body.jobs[0].id })
+
+		expect(jobs.body.jobs).toMatchObject([
+			{ kind: "direct", origin: "save", status: "done", commit: github.commit },
+		])
+		expect(saved.body.events.map(({ type }: { type: string }) => type)).toEqual([
+			"started",
+			"status",
+			"committed",
+		])
+
+		const preview = await callTool(client, "translate", { locales: ["de"] })
+
+		expect(preview).toEqual({
+			isError: false,
+			body: { preview: expect.objectContaining({ messages: 3, kind: "direct" }) },
+		})
 
 		const published = await callTool(client, "publish")
 		const built = JSON.parse(github.files.get("dist/build.json")!)
@@ -101,7 +131,7 @@ describe("MCP end to end", () => {
 		const { tools } = await client.listTools()
 		const set = client.callTool({ name: "set", arguments: { messages: { "app.title": { en: "x" } } } })
 
-		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check"])
+		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check", "jobs"])
 		await expect(set).rejects.toThrow("Tool set not found")
 		expect(github.writers).toEqual([])
 	})

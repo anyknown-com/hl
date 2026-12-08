@@ -6,6 +6,8 @@ A Cloudflare Worker that lets people and agents edit an hl catalog in a GitHub r
 - Agents read and edit messages over MCP at `/mcp`.
 - Each edit is one commit by the person who made it. The server translates the changed keys with Claude and commits them with `hl.lock.json` and the generated files.
 - The MCP tool `publish` uploads the committed bundles of one target to the public bucket.
+- A bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author.
+- Each Claude call is a job: a save or a bulk run, with its requests, token usage, cost and a log. Read them in the studio at `/studio/jobs`, or with the MCP tool `jobs`.
 
 Apps still read their text from the bucket. The server is not in their path.
 
@@ -105,6 +107,7 @@ Then set the vars:
 | `PUBLISH_TARGET` | The target that `publish` uploads, for example `web`. Its `out` folder must be committed. |
 | `PUBLISH_PROJECT` | The `project` in `hl.config.json`. `publish` uploads to `<PUBLISH_PROJECT>/<PUBLISH_TARGET>/` in the public bucket. It is a var, so a commit cannot move publishes to another project. |
 | `ALLOWED_LOGINS` | The GitHub logins that may log in, as a JSON array, for example `["octocat"]`. Members of the organization `<owner>` may log in anyway. If `<owner>` is a personal account, list every login. |
+| `BATCH_THRESHOLD` | Optional. A bulk run with more requests than this goes as a Message Batch. The default is 20. |
 | `GITHUB_APP_ID` | The App ID from step 2. |
 | `GITHUB_CLIENT_ID` | The Client ID from step 2. |
 
@@ -230,8 +233,8 @@ claude mcp add --transport http hl https://<host>/mcp
 
 - Then log in: run `/mcp` in Claude Code and choose `hl`.
 - The consent page asks you to allow read and edit, or read only. Then you log in with GitHub.
-- `search`, `get` and `check` read the catalog.
-- `set`, `remove` and `publish` change it. They need read and edit on the consent page, and push access to the repository.
+- `search`, `get` and `check` read the catalog. `jobs` reads the jobs and their logs.
+- `set`, `remove`, `publish` and `translate` change it. They need read and edit on the consent page, and push access to the repository. `translate` answers a preview with the count and the estimated cost; call it again with `confirm: true` to start.
 
 ### Limits
 
@@ -243,7 +246,9 @@ claude mcp add --transport http hl https://<host>/mcp
 | Writes per person | 30 an hour |
 | Translated messages per person | 4,000 a day (UTC) |
 | Translated messages for all users together | 20,000 a day (UTC) |
+| Bulk runs at a time | 1 |
+| Jobs kept | the newest 200 |
 | Requests to `/studio/login`, `/oauth/authorize` and `/oauth/register` | 20 a minute per IP |
 | Body of one webhook delivery | 1 MB |
 
-The limits are constants in `src/write/constants.ts` and `src/constants.ts`. The per-IP limit is `ANONYMOUS_LIMIT` in `wrangler.jsonc`.
+The limits are constants in `src/write/constants.ts`, `src/jobs/constants.ts` and `src/constants.ts`. The prices that a job's cost uses are in `src/jobs/prices.ts`. The per-IP limit is `ANONYMOUS_LIMIT` in `wrangler.jsonc`.

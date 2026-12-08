@@ -1,4 +1,4 @@
-import type { Config, Problem } from "@anyknown/hl/core"
+import type { Answer, Batch, Config, Problem } from "@anyknown/hl/core"
 import type { Env } from "../types"
 import type { UserQuota } from "./user-quota"
 
@@ -6,16 +6,27 @@ export type Change =
 	| { kind: "set"; messages: Record<string, Record<string, string>> }
 	| { kind: "remove"; keys: string[] }
 
-export type Author = { name: string; email: string }
+export type Author = { login: string; name: string; email: string }
+
+export type SaveStep =
+	| { step: "checking" | "building" | "committing" }
+	| { step: "translating"; locales: number; messages: number; job: string }
+
+export type Recorder = {
+	start: (translated: Translated) => string
+	answered: (batches: Batch[], answers: Answer[]) => void
+}
 
 export type Write = {
 	env: Env
 	token: string
 	author: Author
-	change: Change
 	builtAt: string
-	quota: UserQuota
+	message: string
+	onStep?: (step: SaveStep) => void
 }
+
+export type ChangeWrite = Write & { change: Change; quota: UserQuota; job: Recorder }
 
 export type Base = {
 	commit: string
@@ -44,3 +55,9 @@ export type Usage = DailyTranslations & { writes: number[] }
 export type Committed = { status: "committed"; commit: string; url: string; translated: Translated }
 
 export type WriteResult = Committed | Refused | Limited | { status: "conflict" } | { status: "forbidden" }
+
+export type JobLink = { id: string; cost: number }
+
+export type Written = WriteResult & { job?: JobLink }
+
+export type BuildOn = (base: Base, project: Project) => Promise<Built | Refused | Limited>

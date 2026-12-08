@@ -57,6 +57,13 @@ export class UserQuota {
 		return undefined
 	}
 
+	left(): number {
+		return Math.min(
+			TRANSLATIONS_PER_DAY - this.#usage().translations,
+			SERVER_TRANSLATIONS_PER_DAY - this.#serverUsage().translations,
+		)
+	}
+
 	spend(translations: number): void {
 		const usage = this.#usage()
 		const server = this.#serverUsage()
