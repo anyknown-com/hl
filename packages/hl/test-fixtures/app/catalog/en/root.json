@@ -1,0 +1,8 @@
+{
+	"firstDay": "First day",
+	"days": "{count, plural, one {# day} other {# days}}",
+	"greeting": "{period, select, morning {Good morning} other {Hello}}, {name}",
+	"settings.title": "Settings",
+	"zone/Asia/Taipei": "Taipei",
+	"zone/America/New_York": "New York"
+}

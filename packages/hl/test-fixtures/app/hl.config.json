@@ -1,0 +1,11 @@
+{
+	"project": "fixture",
+	"source": "zh-Hant",
+	"locales": ["zh-Hant", "en"],
+	"human": ["zh-Hant", "en"],
+	"catalog": "catalog",
+	"targets": {
+		"web": { "include": ["root", "pass"], "out": "dist/web", "ts": "dist/messages.ts" },
+		"mac": { "include": ["pass"], "out": "dist/mac" }
+	}
+}

@@ -30,9 +30,20 @@ All files for one target live under `<base>/<project>/<target>/`.
 | `manifest.json` | The current version. | `public, max-age=60, stale-while-revalidate=86400` |
 | `versions.json` | The history of published versions. | Not read by clients. |
 
-- `<hash>` is the content hash of the bundle.
+- `<hash>` is the first 16 hex characters of the SHA-256 of the bundle bytes.
 - The server sends an `ETag` with `manifest.json`.
-- A bundle is a flat JSON object. Each key is a full key. Each value is a message.
+
+### Bundle
+
+```json
+{
+  "builtAt": "2026-12-01T00:00:00.000Z",
+  "messages": { "pass/approvals.title": "Approvals", "root.firstDay": "First day" }
+}
+```
+
+- `builtAt` is the commit time of the catalog. See "Lookup".
+- `messages` maps each full key to its message. The keys are sorted.
 
 ### Manifest
 
@@ -40,12 +51,14 @@ All files for one target live under `<base>/<project>/<target>/`.
 {
   "version": 12,
   "published": "2026-12-08T09:00:00Z",
-  "locales": { "en": "3f9a1c", "zh-Hant": "b20e77" }
+  "builtAt": "2026-12-01T00:00:00.000Z",
+  "locales": { "en": "3f9a1c04d2e8b771", "zh-Hant": "b20e77a95c13f046" }
 }
 ```
 
 - `version` is an integer that grows by one at each publish.
 - `published` is the ISO 8601 UTC time when this version was first published.
+- `builtAt` is the `builtAt` of the bundles of this version.
 - `locales` maps each locale to the hash of its bundle.
 
 ### Publish
@@ -65,20 +78,50 @@ All files for one target live under `<base>/<project>/<target>/`.
 
 ## Catalogs
 
-- A catalog file is `<dir>/<locale>/<namespace>.json`.
-- Keys are flat within a namespace.
-- The full key is `<namespace>.<key>`.
-- A key can contain `/`.
-- An optional `<dir>/_meta/<namespace>.json` holds descriptions for translators.
-- The `_meta` file can mark a key prefix as a map. See "Map accessors".
+- A catalog file is `<catalog>/<locale>/<namespace>.json`.
+  - A namespace can be in a subdirectory. Then its name has `/`: `<catalog>/en/pass/approvals.json` is the namespace `pass/approvals`.
+  - A namespace cannot contain `.`.
+- A catalog file is a flat JSON object. Each key maps to a message.
+  - A key can contain `.` and `/`.
+- The full key is `<namespace>.<key>`. A full key splits into the namespace and the key at its first `.`.
+- An optional `<catalog>/_meta/<namespace>.json` holds data about a namespace:
+
+```json
+{
+  "maps": ["zone"],
+  "descriptions": { "firstDay": "The first day of a trial." }
+}
+```
+
+- `maps` lists key prefixes that are maps. See "Map accessors".
+- `descriptions` holds notes for translators, by key.
 
 ## Config: `hl.config.json`
 
-The config names:
+```json
+{
+  "project": "app",
+  "source": "zh-Hant",
+  "locales": ["zh-Hant", "en", "ja"],
+  "human": ["zh-Hant", "en"],
+  "catalog": "catalog",
+  "targets": {
+    "web": { "include": ["root", "pass"], "out": "dist/hl/web", "ts": "src/messages.ts" },
+    "mac": { "include": ["pass"], "out": "dist/hl/mac" }
+  }
+}
+```
 
-- the source locale;
-- the locales that people write by hand;
-- the targets. Each target lists the namespaces it includes and the files it generates.
+- `project`: the project name in the published layout.
+- `source`: the source locale. It must be in `locales`.
+- `locales`: all locales.
+- `human`: the locales that people write by hand. They must be in `locales`.
+- `catalog`: the catalog directory.
+- `targets`: one entry for each set of bundles.
+  - `include`: namespace prefixes. The prefix `pass` includes the namespaces `pass` and `pass/…`.
+  - `out`: the output directory of `hl build`.
+  - `ts`: optional. The path of the generated TypeScript module.
+- Paths are relative to the config file.
 
 ## Lock: `hl.lock.json`
 
@@ -114,7 +157,11 @@ Rules:
 
 ## Lookup
 
-`hl build` records `builtAt`, the time of the build, with the bundled catalog.
+`builtAt` is the commit time of the last git commit that touches the catalog directory, in ISO 8601 UTC.
+
+- `hl build` reads it with `git log -1 --format=%cI -- <catalog>`.
+- `hl build --built-at <time>` overrides it.
+- So a build of the same commit always gives the same bytes.
 
 The client looks up a key in this order:
 
@@ -126,8 +173,8 @@ The client looks up a key in this order:
 
 Remote freshness:
 
-- The client uses a remote bundle only if its version was first published at or after the bundled `builtAt`.
-- The client compares the manifest `published` time with `builtAt`.
+- The client ignores a remote bundle whose `builtAt` is older than the bundled `builtAt`.
+- The client reads the remote `builtAt` from the manifest.
 - So an old publish or a rollback never replaces text that a newer app build ships.
 
 Argument compatibility:
@@ -144,12 +191,27 @@ Old app builds would show the new meaning in the old place.
 
 `hl build` generates accessors.
 
-- TypeScript: one module. Example: `m.thread.day({ weekday, date })`.
+- TypeScript: one module. Example: `m.thread.day({ weekday, date })`. See "TypeScript module".
 - Swift: plain static functions that look up a key. Example: `L.Thread.day(weekday:date:)`.
   - Swift messages load from bundled JSON at runtime.
   - Messages are never written into Swift source as literals.
 - Plural arguments are numbers.
 - Other arguments are strings.
+
+### TypeScript module
+
+- The module exports `createMessages(hl: Hl)`. It returns a tree of accessors.
+- The segments of the namespace path and the `.` segments of the key become nested objects.
+  - `pass/approvals.title` is `m.pass.approvals.title`.
+  - `root.settings.title` is `m.root.settings.title`.
+- A message without arguments is a getter. `m.root.firstDay` reads like a string.
+- A message with arguments is a function that takes one object.
+  - `plural` arguments are `number`. Other arguments are `string`.
+  - The function has `.parts(args)`, which returns `MessagePart[]`.
+- A map is an object with `get(id: string): string | undefined`.
+- Two keys that give the same accessor path are an error.
+- The module starts with the line `// @generated by hl`.
+- The output is deterministic.
 
 ### Parts
 
@@ -200,11 +262,40 @@ Old app builds would show the new meaning in the old place.
 
 | Command | What it does |
 | --- | --- |
-| `hl check` | Reports syntax errors, missing keys, arguments that do not match the source, and unused arguments. |
-| `hl build` | Writes the bundles, the manifest and the typed accessors. The output is deterministic. |
+| `hl check` | Checks each locale against the source locale. |
+| `hl build` | Runs `check`, then writes the output of each target. The output is deterministic. |
 | `hl publish` | Uploads to an S3-compatible store through `aws4fetch`, in the publish order above. |
 | `hl rollback` | Rewrites the manifest to an earlier version. |
 | `hl translate` | Uses Claude to fill missing and stale keys. It validates the output with `check` and retries once. |
+
+Options:
+
+- `--config <file>`: the config file. The default is `hl.config.json`.
+- `--built-at <time>`: `build` only. Overrides `builtAt`.
+
+### `hl check`
+
+- It reports, for each locale:
+  - messages with syntax errors;
+  - keys of the source locale that are missing;
+  - keys that are not in the source locale;
+  - messages whose argument names, as a set, differ from those of the source message.
+- It also reports map prefixes in `_meta` that match no key, and map entries that take arguments.
+- Each problem is one line: `<file>:<key>: <problem>`.
+- It exits with 1 when there is a problem.
+
+### `hl build`
+
+For each target, `hl build` writes to `<out>`:
+
+| Path | Content |
+| --- | --- |
+| `build.json` | `{ "builtAt", "locales": { "<locale>": "<hash>" } }`. `publish` reads it. |
+| `v/<hash>/<locale>.json` | The bundle of each locale, for `publish`. |
+| `bundled/<locale>.json` | The same bundle, for the app to import. |
+
+- It deletes `<out>/v` and `<out>/bundled` first.
+- It writes the TypeScript module when the target has `ts`.
 
 ## Hosting
 

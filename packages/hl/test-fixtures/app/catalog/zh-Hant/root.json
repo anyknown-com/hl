@@ -1,0 +1,8 @@
+{
+	"firstDay": "第一天",
+	"days": "{count, plural, other {# 天}}",
+	"greeting": "{period, select, morning {早安} other {你好}}，{name}",
+	"settings.title": "設定",
+	"zone/Asia/Taipei": "台北",
+	"zone/America/New_York": "紐約"
+}
