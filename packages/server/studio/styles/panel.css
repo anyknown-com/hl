@@ -1,0 +1,132 @@
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-height: 0;
+	overflow: auto;
+	padding: 1rem 1.25rem 0;
+	border-left: 1px solid var(--rule);
+	background: var(--sheet);
+}
+
+.panel-head {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.panel-key {
+	margin: 0;
+	font: 600 1rem/1.4 var(--mono);
+	overflow-wrap: anywhere;
+}
+
+.panel > .description {
+	margin: 0;
+	color: var(--ink-soft);
+}
+
+.messages {
+	display: grid;
+	gap: 1.125rem;
+}
+
+.message-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.5rem;
+	margin-bottom: 0.375rem;
+}
+
+.message-head .language {
+	font-weight: 600;
+}
+
+.message-head .code,
+.message-head .role {
+	color: var(--ink-soft);
+	font-weight: 400;
+}
+
+.message-head .role {
+	font-size: 0.8125rem;
+}
+
+.message textarea,
+.message .text {
+	display: block;
+	width: 100%;
+	min-height: 2.75rem;
+	margin: 0;
+	padding: 0.5rem 0.625rem;
+	border-radius: 0.375rem;
+	font-size: 1rem;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.message textarea {
+	field-sizing: content;
+	border: 1px solid var(--control);
+	background: var(--sheet);
+	resize: vertical;
+}
+
+.message textarea[aria-invalid="true"] {
+	border-color: var(--error-ink);
+	box-shadow: 0 0 0 1px var(--error-ink);
+}
+
+.message .text {
+	background: var(--paper);
+}
+
+.message.translated .text {
+	background: var(--machine);
+	color: #333c4d;
+}
+
+.problem {
+	margin: 0.375rem 0 0;
+	color: var(--error-ink);
+}
+
+.problem p,
+.problem ul {
+	margin: 0;
+}
+
+.problem ul {
+	padding-left: 1.25rem;
+}
+
+.save-bar {
+	position: sticky;
+	bottom: 0;
+	display: grid;
+	gap: 0.5rem;
+	margin-top: auto;
+	padding: 0.75rem 0 1rem;
+	border-top: 1px solid var(--rule);
+	background: var(--sheet);
+}
+
+.save-status p {
+	margin: 0;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+@media (max-width: 56rem) {
+	.panel {
+		border-top: 1px solid var(--rule);
+		border-left: 0;
+	}
+}

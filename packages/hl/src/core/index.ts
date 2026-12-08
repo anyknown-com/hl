@@ -1,5 +1,6 @@
 export { buildProject } from "./build/build-project"
 export { checkProject } from "./check/check-project"
+export { messageProblem } from "./check/message-problem"
 export { problemLine } from "./check/problem-line"
 export { joinPath } from "./path/join-path"
 export { configSchema } from "./schemas"

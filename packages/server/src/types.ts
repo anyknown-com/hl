@@ -1,6 +1,6 @@
 import type { CatalogStatus } from "@anyknown/hl/core"
 import type { z } from "zod"
-import type { filterSchema, loginStateSchema, sessionSchema } from "./schemas"
+import type { loginStateSchema, sessionSchema } from "./schemas"
 
 export type Env = {
 	OAUTH_KV: KVNamespace
@@ -39,5 +39,3 @@ export type Pointer = { head: Head; checkedAt: number }
 export type Snapshot = CatalogStatus & { source: string; human: string[]; locales: string[] }
 
 export type Catalog = { commit: string; snapshot: Snapshot }
-
-export type Filter = z.output<typeof filterSchema>

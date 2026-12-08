@@ -1,5 +1,6 @@
 import type { Entry } from "@anyknown/hl/core"
-import type { Filter, Snapshot } from "../types"
+import type { Snapshot } from "../types"
+import type { Filter } from "./types"
 import { entryMatches } from "./entry-matches"
 
 export function searchEntries(snapshot: Snapshot, filter: Filter): Entry[] {

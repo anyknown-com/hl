@@ -1,5 +1,5 @@
 import type { Entry } from "@anyknown/hl/core"
-import type { Filter } from "../types"
+import type { Filter } from "./types"
 
 export function entryMatches(entry: Entry, { text, locale, missing, stale, errors }: Filter): boolean {
 	const messages = locale === undefined ? Object.values(entry.messages) : [entry.messages[locale] ?? ""]

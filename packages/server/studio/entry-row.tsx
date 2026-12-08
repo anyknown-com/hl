@@ -1,0 +1,45 @@
+import { localeRole } from "./locale-role"
+import { MessageCell } from "./message-cell"
+import type { Catalog, Draft, Entry } from "./types"
+
+type Props = {
+	entry: Entry
+	index: number
+	columns: string[]
+	catalog: Catalog
+	current: boolean
+	draft: Draft | undefined
+	onOpen: (key: string, locale?: string) => void
+}
+
+export function EntryRow({ entry, index, columns, catalog, current, draft, onOpen }: Props) {
+	return (
+		<tr class={current ? "entry current" : "entry"} aria-rowindex={index + 2}>
+			<th scope="row" class="key-cell">
+				<div class="cell">
+					<button
+						type="button"
+						class="key"
+						aria-current={current ? "true" : undefined}
+						onClick={() => onOpen(entry.key)}
+					>
+						{entry.key}
+					</button>
+					{draft !== undefined && <span class="tag edited">Edited</span>}
+					<span class="description">{entry.description}</span>
+				</div>
+			</th>
+			{columns.map((locale) => (
+				<MessageCell
+					key={locale}
+					entry={entry}
+					locale={locale}
+					text={draft?.[locale] ?? entry.messages[locale]}
+					role={localeRole(catalog, locale)}
+					locales={catalog.locales}
+					onOpen={onOpen}
+				/>
+			))}
+		</tr>
+	)
+}
