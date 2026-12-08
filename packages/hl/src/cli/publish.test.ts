@@ -98,6 +98,24 @@ describe("hl publish", () => {
 
 		expect(puts).toEqual([])
 	})
+
+	it("uploads nothing for a locale that is not a plain name or a bundle that is not JSON", async () => {
+		await buildFixture("2026-12-01T00:00:00Z")
+
+		const out = join(dir, "dist/web")
+		const built = JSON.parse(readFileSync(join(out, "build.json"), "utf8"))
+		const [locale, hash] = Object.entries<string>(built.locales)[0]!
+		const locales = { ...built.locales, "../../page": hash }
+
+		writeFileSync(join(out, "page.json"), readFileSync(join(out, `v/${hash}/${locale}.json`)))
+		writeFileSync(join(out, "build.json"), JSON.stringify({ ...built, locales }))
+		await expect(publish({ config: config(), target: "web" })).rejects.toThrow("build.json")
+
+		writeFileSync(join(out, "build.json"), JSON.stringify(built))
+		writeFileSync(join(out, `v/${hash}/${locale}.json`), "<script>alert(1)</script>")
+		await expect(publish({ config: config(), target: "web" })).rejects.toThrow("is not an hl bundle")
+		expect(puts).toEqual([])
+	})
 })
 
 describe("hl rollback", () => {

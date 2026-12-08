@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { BUNDLE_HASH, LOCALE_NAME } from "./constants"
 
 const targetSchema = z.strictObject({
 	include: z.array(z.string()).min(1),
@@ -42,7 +43,9 @@ export const builtAtSchema = z.iso
 	.datetime({ offset: true })
 	.transform((value) => new Date(value).toISOString())
 
-const bundleHashesSchema = z.record(z.string(), z.string())
+const bundleHashesSchema = z.record(z.string().regex(LOCALE_NAME), z.string().regex(BUNDLE_HASH))
+
+export const bundleSchema = z.strictObject({ builtAt: z.iso.datetime(), messages: messagesSchema })
 
 export const buildSchema = z.strictObject({ builtAt: z.iso.datetime(), locales: bundleHashesSchema })
 

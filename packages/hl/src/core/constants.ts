@@ -6,6 +6,10 @@ export const STYLE = "style"
 
 export const HASH_LENGTH = 16
 
+export const BUNDLE_HASH = /^[\da-f]{16}$/
+
+export const LOCALE_NAME = /^[\w-]+$/
+
 export const UNSPACED_LANGUAGES = ["zh", "ja", "th", "lo", "km", "my"]
 
 export const IDENTIFIER = /^[$A-Z_a-z][\w$]*$/

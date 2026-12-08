@@ -7,6 +7,7 @@ import {
 } from "../constants"
 import { manifestSchema, versionsSchema } from "../schemas"
 import type { Build, Published, Store } from "../types"
+import { isBundle } from "./is-bundle"
 
 const sameLocales = (a: Build["locales"], b: Build["locales"]) =>
 	Object.keys(a).length === Object.keys(b).length &&
@@ -27,6 +28,9 @@ export async function publishBuild(
 	const present = await Promise.all(keys.map((key) => store.exists(key)))
 	const missing = keys.filter((_, index) => !present[index])
 	const bodies = await readBundles(missing)
+	const broken = missing.find((_, index) => !isBundle(bodies[index]))
+
+	if (broken !== undefined) throw new Error(`${broken} is not an hl bundle. Run hl build again.`)
 
 	await Promise.all(missing.map((key, index) => store.write(key, bodies[index], BUNDLE_CACHE_CONTROL)))
 
