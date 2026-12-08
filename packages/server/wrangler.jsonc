@@ -12,8 +12,18 @@
 	// No ids: the first deploy creates <name>-oauth-kv, <name>-studio-bucket and <name>-public-bucket.
 	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
 	"r2_buckets": [{ "binding": "STUDIO_BUCKET" }, { "binding": "PUBLIC_BUCKET" }],
-	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "REPO_WRITER", "class_name": "RepoWriter" },
+			{ "name": "HISTORY_WARMER", "class_name": "HistoryWarmer" },
+		],
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] },
+		{ "tag": "v2", "new_sqlite_classes": ["HistoryWarmer"] },
+	],
+	// Every 5 minutes the Worker wakes the history warmer, so a new deploy fills the change history in the background.
+	"triggers": { "crons": ["*/5 * * * *"] },
 	// namespace_id: any integer that no other rate limit in your Cloudflare account uses.
 	"ratelimits": [
 		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },

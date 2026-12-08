@@ -18,8 +18,17 @@
 		{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" },
 		{ "binding": "PUBLIC_BUCKET", "bucket_name": "anyknown-hl" },
 	],
-	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "REPO_WRITER", "class_name": "RepoWriter" },
+			{ "name": "HISTORY_WARMER", "class_name": "HistoryWarmer" },
+		],
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] },
+		{ "tag": "v2", "new_sqlite_classes": ["HistoryWarmer"] },
+	],
+	"triggers": { "crons": ["*/5 * * * *"] },
 	"ratelimits": [
 		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
 	],

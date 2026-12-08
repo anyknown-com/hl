@@ -58,6 +58,7 @@ app.post("/api/jobs/preview", writeBodyLimit, postJobPreview)
 app.post("/api/jobs", writeBodyLimit, postJob)
 app.post("/api/jobs/:id/cancel", postJobCancel)
 
+export { HistoryWarmer } from "./warmer"
 export { RepoWriter } from "./write"
 
 const appAnswer = async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
@@ -75,4 +76,6 @@ export default {
 
 		return bundle === undefined ? harden(await appAnswer(request, env, ctx)) : secure(bundle)
 	},
+	scheduled: (_controller: ScheduledController, env: Env): Promise<void> =>
+		env.HISTORY_WARMER.getByName(env.REPO).wake(),
 }

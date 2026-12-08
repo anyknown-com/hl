@@ -139,6 +139,7 @@ Check the others:
 - To rename the Worker, change `name`, and change `ORIGIN` and the URLs of the App with it.
 - `ANONYMOUS_LIMIT` needs a `namespace_id` that no other rate limit in your Cloudflare account uses. Change `1001` if one does.
 - Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes and the publishes one at a time, and it counts the limits.
+- The first deploy also creates the `HISTORY_WARMER` Durable Object (migration `v2`). It computes the change history in the background: after each push, the commits of the push; after a deploy, the newest 5 pages. Keep `triggers`: its cron wakes the warmer every 5 minutes.
 
 ### 4. Deploy
 

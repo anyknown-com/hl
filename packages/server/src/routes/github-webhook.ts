@@ -1,7 +1,7 @@
 import { verify } from "@octokit/webhooks-methods"
 import type { Context } from "hono"
-import { refreshCatalog } from "../catalog"
 import type { AppEnv } from "../types"
+import { afterPush } from "./after-push"
 import { firstDelivery } from "./first-delivery"
 import { watchedPush } from "./watched-push"
 
@@ -12,7 +12,7 @@ export async function githubWebhook(c: Context<AppEnv>): Promise<Response> {
 	const watched = valid && watchedPush(c.env, c.req.header("x-github-event"), body)
 
 	if (!valid) return c.json({ error: "Bad signature." }, 401)
-	if (watched && (await firstDelivery(c.env, body))) c.executionCtx.waitUntil(refreshCatalog(c.env))
+	if (watched && (await firstDelivery(c.env, body))) c.executionCtx.waitUntil(afterPush(c.env))
 
 	return c.body(null, 202)
 }

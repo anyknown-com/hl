@@ -20,7 +20,7 @@ export async function computeRecord(
 
 	const record = toRecorded(commit, await computeChanges(run, commit).catch(tooLarge))
 
-	await run.env.STUDIO_BUCKET.put(key, JSON.stringify(record))
+	await run.env.STUDIO_BUCKET.put(key, JSON.stringify(record), { onlyIf: { etagDoesNotMatch: "*" } })
 
 	return record
 }

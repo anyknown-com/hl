@@ -2,6 +2,7 @@ import type { AuthRequest, OAuthHelpers } from "@cloudflare/workers-oauth-provid
 import type { CatalogStatus } from "@anyknown/hl/core"
 import type { z } from "zod"
 import type { grantPropsSchema, loginStateSchema, sessionSchema, upstreamDataSchema } from "./schemas"
+import type { HistoryWarmer } from "./warmer"
 import type { RepoWriter } from "./write"
 
 export type Env = {
@@ -9,6 +10,7 @@ export type Env = {
 	STUDIO_BUCKET: R2Bucket
 	PUBLIC_BUCKET: R2Bucket
 	REPO_WRITER: DurableObjectNamespace<RepoWriter>
+	HISTORY_WARMER: DurableObjectNamespace<HistoryWarmer>
 	ANONYMOUS_LIMIT: RateLimit
 	BUNDLES: "worker" | "edge"
 	ORIGIN: string
