@@ -75,12 +75,17 @@ public final class HLStore: Observable, @unchecked Sendable {
 
     public func refresh() async {
         guard case let (remote, locale, builtAt)? = lock.withLock({ remote.map { ($0, current, table(current).builtAt) } }),
-              let stored = await remote.latest(locale, notOlderThan: builtAt)
+              let update = await remote.update(locale, bundledAt: builtAt)
         else { return }
 
         registrar.withMutation(of: self, keyPath: \.locale) {
             lock.withLock {
-                if current == locale { fresh = MessageTable(locale: locale, bundle: stored.bundle) }
+                guard current == locale else { return }
+
+                switch update {
+                case .apply(let bundle): fresh = MessageTable(locale: locale, bundle: bundle)
+                case .drop: fresh = nil
+                }
             }
         }
     }
@@ -105,21 +110,16 @@ public final class HLStore: Observable, @unchecked Sendable {
 
         return lock.withLock {
             let locale = wanted ?? current
-
-            if let message = remoteMessage(key, locale) { return (message, locale) }
-
-            return [locale, fallbackLocale, sourceLocale].lazy
+            let shipped = [locale, fallbackLocale, sourceLocale].lazy
                 .compactMap { locale in self.table(locale).message(key).map { ($0, locale) } }
                 .first
-        }
-    }
 
-    private func remoteMessage(_ key: String, _ locale: String) -> Message? {
-        guard locale == current, let message = fresh?.message(key), let source = table(sourceLocale).message(key) else {
-            return nil
-        }
+            guard locale == current, let shipped, let message = fresh?.message(key),
+                  Set(message.argumentNames) == Set(shipped.0.argumentNames)
+            else { return shipped }
 
-        return Set(message.argumentNames) == Set(source.argumentNames) ? message : nil
+            return (message, locale)
+        }
     }
 
     private func negotiateLocale() {

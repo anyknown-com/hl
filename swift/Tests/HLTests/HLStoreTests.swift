@@ -120,13 +120,23 @@ struct HLStoreTests {
         #expect(store.format("app.later") == "あとで")
     }
 
-    @Test func olderManifestIsIgnored() async throws {
-        let server = StubServer([manifest("m1", "h1", builtAt: "2026-11-30T23:59:59Z"), bundle(#""app.hi": "やあ {name}""#)])
+    @Test func olderManifestIsIgnoredAndDropsTheStoredCopy() async throws {
+        let server = StubServer([
+            manifest("m1", "h1"), bundle(#""app.hi": "やあ {name}""#),
+            manifest("m2", "h0", builtAt: "2026-11-30T23:59:59Z"),
+        ])
         let store = try make(server)
 
         await store.refresh()
 
+        #expect(store.format("app.hi", sam) == "やあ Sam")
+
+        await store.refresh()
+
         #expect(store.format("app.hi", sam) == "こんにちは Sam")
-        #expect(server.requests.map { $0.url?.path } == ["/demo/app/manifest.json"])
+        #expect(server.requests.map { $0.url?.path } == [
+            "/demo/app/manifest.json", "/demo/app/v/h1/ja.json", "/demo/app/manifest.json",
+        ])
+        #expect(try make(StubServer()).format("app.hi", sam) == "こんにちは Sam")
     }
 }

@@ -9,19 +9,23 @@ struct Remote: Sendable {
         read(locale)
     }
 
-    func latest(_ locale: String, notOlderThan builtAt: String) async -> StoredBundle? {
-        guard let manifest = await manifest(),
-              isNotOlder(manifest.builtAt, than: builtAt),
-              let hash = manifest.locales[locale],
-              hash != stored(locale)?.hash,
+    func update(_ locale: String, bundledAt builtAt: String) async -> RemoteUpdate? {
+        guard let manifest = await manifest() else { return nil }
+
+        guard isNotOlder(manifest.builtAt, than: builtAt), let hash = manifest.locales[locale] else { return drop(locale) }
+
+        guard hash != stored(locale)?.hash,
               case .changed(let data, _)? = await fetch(root.appending(path: "v/\(hash)/\(locale).json"), etag: nil, session: session),
               let bundle = try? JSONDecoder().decode(MessageBundle.self, from: data)
         else { return nil }
 
-        let stored = StoredBundle(hash: hash, bundle: bundle)
-        write(stored, locale)
+        write(StoredBundle(hash: hash, bundle: bundle), locale)
 
-        return stored
+        return .apply(bundle)
+    }
+
+    private func drop(_ locale: String) -> RemoteUpdate? {
+        (try? FileManager.default.removeItem(at: file(locale))).map { .drop }
     }
 
     private func manifest() async -> Manifest? {
