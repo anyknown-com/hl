@@ -1,12 +1,18 @@
+import { DEFAULT_MODEL } from "./translate/constants"
+
 export const USAGE = `Usage: hl <command> [options]
 
 Commands:
-  check   Check every locale of the catalog against the source locale.
-  build   Check, then write the bundles, build.json and the TypeScript and Swift accessors of each target.
+  check       Check every locale of the catalog against the source locale.
+  build       Check, then write the bundles, build.json and the TypeScript and Swift accessors of each target.
+  translate   Fill the missing and stale messages of each locale that is not in human, with Claude.
+              Reads ANTHROPIC_API_KEY.
 
 Options:
   --config <file>     The config file. Default: hl.config.json.
   --built-at <time>   An ISO 8601 time for builtAt. Default: the time of the last commit to the catalog.
+  --locale <locale>   translate: only this locale. Repeat it for more. Default: every locale not in human.
+  --model <id>        translate: the Claude model. Default: ${DEFAULT_MODEL}.
   -h, --help          Show this help.
 
 See SPEC.md in https://github.com/anyknown-com/hl.
@@ -15,6 +21,8 @@ See SPEC.md in https://github.com/anyknown-com/hl.
 export const DEFAULT_CONFIG = "hl.config.json"
 
 export const META_DIR = "_meta"
+
+export const GLOSSARY = "glossary"
 
 export const HASH_LENGTH = 16
 

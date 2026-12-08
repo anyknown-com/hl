@@ -95,6 +95,16 @@ All files for one target live under `<base>/<project>/<target>/`.
 
 - `maps` lists key prefixes that are maps. See "Map accessors".
 - `descriptions` holds notes for translators, by key.
+- An optional `<catalog>/_meta/glossary.json` holds the glossary for `hl translate`:
+
+```json
+{
+  "Approvals": { "ja": "承認", "de": "Freigaben" }
+}
+```
+
+- Each term maps a locale to the required translation of the term.
+- So `_meta/glossary.json` is not the data of a namespace `glossary`.
 
 ## Config: `hl.config.json`
 
@@ -126,8 +136,22 @@ All files for one target live under `<base>/<project>/<target>/`.
 
 ## Lock: `hl.lock.json`
 
-- The lock stores the hash of each source message.
-- A translation is stale when the hash of its source message changed.
+The lock is next to the config file. `hl translate` writes it.
+
+```json
+{
+  "ja": { "pass/approvals.title": "5d41402abc4b2a76", "root.firstDay": "7d793037a0760186" }
+}
+```
+
+- It maps each translated locale to the source hash of each full key, at the time `hl translate` wrote that key.
+- The source hash is the first 16 hex characters of the SHA-256 of a JSON array.
+  - The array holds the message of the key in each `human` locale, in the order of `human`.
+  - A missing message is `null`.
+  - So an edit to any human locale changes the hash.
+- A translation is stale when the current source hash differs from the lock.
+  - A key that the lock does not have is stale too.
+- The keys are sorted.
 
 ## Message syntax
 
@@ -301,6 +325,8 @@ Options:
 
 - `--config <file>`: the config file. The default is `hl.config.json`.
 - `--built-at <time>`: `build` only. Overrides `builtAt`.
+- `--locale <locale>`: `translate` only. Translates only this locale. Repeat it for more locales.
+- `--model <id>`: `translate` only. The Claude model. The default is `claude-opus-5-5`.
 
 ### `hl check`
 
@@ -326,6 +352,23 @@ For each target, `hl build` writes to `<out>`:
 - It deletes `<out>/v` and `<out>/bundled` first.
 - It writes the TypeScript module when the target has `ts`.
 - It writes the Swift files when the target has `swift`.
+
+### `hl translate`
+
+- It translates each locale that is in `locales` and not in `human`.
+- It translates the keys of the source locale that are missing or stale in that locale. See "Lock".
+- It sends the keys of one namespace to Claude in batches of up to 100 keys, 4 requests at a time.
+- Each request gives:
+  - the target locale and its CLDR plural categories;
+  - each human-written version of each message;
+  - the `descriptions` from `_meta`;
+  - the glossary terms for the target locale.
+- Claude translates from `en` when there is one, otherwise from the source locale.
+- Each returned message must parse, and its argument names must equal, as a set, those of the source message.
+  - It retries the keys that fail once.
+  - It leaves out the keys that fail again, lists them as `<file>:<key>: <problem>`, and exits with 1.
+- It writes each catalog file with sorted keys, and the lock entry of each key that it writes.
+- It authenticates with `ANTHROPIC_API_KEY`.
 
 ## Hosting
 

@@ -16,7 +16,7 @@ export type Catalog = {
 
 export type Project = { config: Config; catalog: Catalog }
 
-export type CliOptions = { config: string; builtAt?: string }
+export type CliOptions = { config: string; builtAt?: string; locales?: string[]; model?: string }
 
 export type ArgumentType = "number" | "string"
 

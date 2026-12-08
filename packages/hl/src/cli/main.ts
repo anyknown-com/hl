@@ -3,11 +3,13 @@ import { parseArgs } from "node:util"
 import { z } from "zod"
 import { build } from "./commands/build"
 import { check } from "./commands/check"
+import { translate } from "./commands/translate"
 import { DEFAULT_CONFIG, USAGE } from "./constants"
 
 const commands = new Map([
 	["build", build],
 	["check", check],
+	["translate", translate],
 ])
 
 try {
@@ -16,6 +18,8 @@ try {
 		options: {
 			config: { type: "string", default: DEFAULT_CONFIG },
 			"built-at": { type: "string" },
+			locale: { type: "string", multiple: true },
+			model: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	})
@@ -24,7 +28,13 @@ try {
 
 	if (values.help || positionals.length === 0) process.stdout.write(USAGE)
 	else if (command === undefined) throw new Error(`unknown command "${positionals[0]}"\n\n${USAGE}`)
-	else command({ config: values.config, builtAt: values["built-at"] })
+	else
+		await command({
+			config: values.config,
+			builtAt: values["built-at"],
+			locales: values.locale,
+			model: values.model,
+		})
 } catch (error) {
 	process.stderr.write(
 		`hl: ${error instanceof z.ZodError ? z.prettifyError(error) : (error as Error).message}\n`,
