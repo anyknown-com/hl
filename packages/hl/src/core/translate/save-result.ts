@@ -2,24 +2,22 @@ import { problemAt } from "../check/problem-at"
 import type { Problem } from "../types"
 import { lockFile } from "./lock-file"
 import { namespaceFile } from "./namespace-file"
-import { translateWithRetry } from "./translate-with-retry"
-import type { Batch, TranslateRun } from "./types"
+import type { BatchResult, TranslateRun } from "./types"
 
-export async function translateAndSave(run: TranslateRun, batch: Batch): Promise<Problem[]> {
+export function saveResult(run: TranslateRun, { batch, translated, failed }: BatchResult): Problem[] {
 	const { config, catalog, lock } = run
 	const { targetLocale: locale, namespace } = batch
-	const result = await translateWithRetry(run.ask, batch)
 	const fullKey = (key: string) => `${namespace}.${key}`
 
-	const problems = [...result.failed].map(([key, problem]) =>
+	const problems = [...failed].map(([key, problem]) =>
 		problemAt(config.catalog, locale, fullKey(key), problem),
 	)
 
-	if (result.translated.size === 0) return problems
+	if (translated.size === 0) return problems
 
 	lock[locale] ??= {}
 
-	for (const [key, message] of result.translated) {
+	for (const [key, message] of translated) {
 		catalog.messages.get(locale)!.set(fullKey(key), message)
 		lock[locale][fullKey(key)] = run.hashes.get(fullKey(key))!
 	}
@@ -29,7 +27,7 @@ export async function translateAndSave(run: TranslateRun, batch: Batch): Promise
 
 	for (const [path, text] of files) run.written.set(path, text)
 
-	run.onSave?.({ file: file[0], translated: result.translated.size, files })
+	run.onSave?.({ file: file[0], translated: translated.size, files })
 
 	return problems
 }

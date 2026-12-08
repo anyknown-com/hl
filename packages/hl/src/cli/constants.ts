@@ -1,5 +1,7 @@
 import { DEFAULT_MODEL } from "../core/translate/constants"
 
+export const DEFAULT_BATCH_THRESHOLD = 20
+
 export const USAGE = `Usage: hl <command> [options]
 
 Commands:
@@ -15,6 +17,8 @@ Options:
   --built-at <time>   An ISO 8601 time for builtAt. Default: the time of the last commit to the catalog.
   --locale <locale>   translate: only this locale. Repeat it for more. Default: every locale not in human.
   --model <id>        translate: the Claude model. Default: ${DEFAULT_MODEL}.
+  --batch-threshold <n>
+                      translate: send more than n requests as one Message Batch, at half the price. Default: ${DEFAULT_BATCH_THRESHOLD}.
   --target <name>     publish, rollback: the target.
   --to <version>      rollback: the version to roll back to.
   -h, --help          Show this help.

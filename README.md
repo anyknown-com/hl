@@ -231,7 +231,8 @@ ANTHROPIC_API_KEY=… npx hl translate
 
 - It translates each key that is missing, or whose source changed since the last run. `hl.lock.json` tracks the source of each translated key.
 - Claude translates from `en` when it exists, with the other human-written locales as context.
-- Each message must parse and keep the arguments of the source. Keys that fail get one retry. Keys that fail again are listed, and the command exits with 1.
+- Each message must parse, keep the arguments of the source, not be empty, and keep the leading and trailing spaces of `en` in languages that put spaces between words. Keys that fail get one retry. Keys that fail again are listed, and the command exits with 1.
+- A run of more than 20 requests, of up to 100 keys each, goes through the Message Batches API at half the price. `--batch-threshold <n>` changes the limit.
 - `catalog/_meta/<namespace>.json` can hold `descriptions` for translators. `catalog/_meta/glossary.json` can fix the translation of a term per locale.
 - `--locale ja` translates only one locale. `--model <id>` picks the Claude model.
 

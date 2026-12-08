@@ -351,6 +351,7 @@ Options:
 - `--built-at <time>`: `build` only. Overrides `builtAt`.
 - `--locale <locale>`: `translate` only. Translates only this locale. Repeat it for more locales.
 - `--model <id>`: `translate` only. The Claude model. The default is `claude-sonnet-5-5`.
+- `--batch-threshold <n>`: `translate` only. A run that needs more than `n` requests goes through the Message Batches API, at half the price. The default is 20.
 - `--target <name>`: `publish` and `rollback`. The target.
 - `--to <version>`: `rollback` only. The version to roll back to.
 
@@ -360,7 +361,13 @@ Options:
   - messages with syntax errors;
   - keys of the source locale that are missing;
   - keys that are not in the source locale;
-  - messages whose argument names, as a set, differ from those of the source message.
+  - messages whose argument names, as a set, differ from those of the source message;
+  - messages that are empty or only whitespace while the source message is not;
+  - messages whose leading or trailing whitespace differs from that of the edge-space reference. See below.
+- The edge-space reference is the first locale in `human` whose language puts spaces between words. The rule skips:
+  - locales whose language writes without spaces between words: `zh`, `ja`, `th`, `lo`, `km` and `my`;
+  - messages where the reference or the message is empty or only whitespace;
+  - a missing trailing space when the message ends with an apostrophe (`'` or `’`), as in the Italian `e l'`.
 - It also reports map prefixes in `_meta` that match no key, and map entries that take arguments.
 - Each problem is one line: `<file>:<key>: <problem>`.
 - It exits with 1 when there is a problem.
@@ -383,7 +390,12 @@ For each target, `hl build` writes to `<out>`:
 
 - It translates each locale that is in `locales` and not in `human`.
 - It translates the keys of the source locale that are missing or stale in that locale. See "Lock".
-- It sends the keys of one namespace to Claude in batches of up to 100 keys, 4 requests at a time.
+- Each request holds up to 100 keys of one namespace and one locale.
+- When a run needs more than `--batch-threshold` requests (default 20), it sends them as one Message Batch at half the price.
+  - It polls the batch at once, then after 5 seconds, doubling the wait up to one minute. It prints a status line at each poll.
+  - It matches each result to its request by `custom_id`. A result that is `errored`, `canceled` or `expired` counts as a key that was not returned.
+- Otherwise it calls Claude directly, 4 requests at a time.
+- The system prompt is the same for every request, and is marked for prompt caching: 5 minutes for direct calls, 1 hour in a batch.
 - Each request gives:
   - the target locale and its CLDR plural categories;
   - each human-written version of each message;
@@ -391,11 +403,12 @@ For each target, `hl build` writes to `<out>`:
   - the glossary terms for the target locale;
   - the style note for the target locale, when `_meta/style.json` has one. Claude follows it.
 - Claude translates from `en` when there is one, otherwise from the source locale.
-- Each returned message must parse, and its argument names must equal, as a set, those of the source message.
-  - It retries the keys that fail once.
+- Each returned message must pass the message rules of `hl check`: it parses, its argument names equal those of the source message, it is not empty, and its edge spaces match the edge-space reference.
+  - It retries the keys that fail once, with the reason. The retry goes through a batch when it needs more than `--batch-threshold` requests, otherwise directly.
   - It leaves out the keys that fail again, lists them as `<file>:<key>: <problem>`, and exits with 1.
 - It writes each catalog file with sorted keys, and the lock entry of each key that it writes.
 - It authenticates with `ANTHROPIC_API_KEY`.
+- At the end of a run that sent requests, it prints one line of token usage: `usage: <input> input, <cache write> cache write, <cache read> cache read, <output> output tokens`.
 
 ### `hl publish` and `hl rollback`
 

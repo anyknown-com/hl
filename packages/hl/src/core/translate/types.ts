@@ -27,9 +27,15 @@ export type Batch = {
 	messages: BatchMessage[]
 }
 
-export type ModelClient = (batch: Batch) => Promise<Translation | null>
+export type Usage = { input: number; cacheWrite: number; cacheRead: number; output: number }
 
-export type BatchResult = { translated: Map<string, string>; failed: Map<string, string> }
+export type Answer = { translation: Translation | null; usage: Usage }
+
+export type ModelClient = (batches: Batch[]) => Promise<Answer[]>
+
+export type BatchResult = { batch: Batch; translated: Map<string, string>; failed: Map<string, string> }
+
+export type Translated = { results: BatchResult[]; usage: Usage }
 
 export type SavedBatch = { file: string; translated: number; files: Map<string, string> }
 
@@ -39,14 +45,13 @@ export type TranslateInput = ProjectInput & {
 	onSave?: (saved: SavedBatch) => void
 }
 
-export type TranslateOutput = { files: Map<string, string>; problems: Problem[] }
+export type TranslateOutput = { files: Map<string, string>; problems: Problem[]; usage: Usage }
 
 export type TranslateRun = Project & {
 	lock: Lock
 	glossary: Glossary
 	styles: Styles
 	hashes: Map<string, string>
-	ask: ModelClient
 	written: Map<string, string>
 	onSave?: (saved: SavedBatch) => void
 }

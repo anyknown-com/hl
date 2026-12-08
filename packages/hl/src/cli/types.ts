@@ -3,6 +3,7 @@ export type CliOptions = {
 	builtAt?: string
 	locales?: string[]
 	model?: string
+	batchThreshold?: string
 	target?: string
 	to?: string
 }

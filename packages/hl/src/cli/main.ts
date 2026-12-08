@@ -24,6 +24,7 @@ try {
 			"built-at": { type: "string" },
 			locale: { type: "string", multiple: true },
 			model: { type: "string" },
+			"batch-threshold": { type: "string" },
 			target: { type: "string" },
 			to: { type: "string" },
 			help: { type: "boolean", short: "h" },
@@ -40,6 +41,7 @@ try {
 			builtAt: values["built-at"],
 			locales: values.locale,
 			model: values.model,
+			batchThreshold: values["batch-threshold"],
 			target: values.target,
 			to: values.to,
 		})

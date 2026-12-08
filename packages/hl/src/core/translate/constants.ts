@@ -10,6 +10,8 @@ export const BATCH_SIZE = 100
 
 export const PARALLEL_REQUESTS = 4
 
+export const NO_USAGE = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }
+
 export const LOCK_FILE = "hl.lock.json"
 
 export const SYSTEM_PROMPT = `You translate the interface text of an app.
@@ -31,6 +33,8 @@ Rules:
 - Translate the text inside plural and select branches. Do not translate the select keys.
 - In a plural, write one branch for each target plural category. Keep exact branches such as =0. Keep # where the number goes.
 - Keep the escapes '' and '{' valid.
+- Never return an empty message.
+- Keep each leading and trailing space of the version you translate from, unless the target language writes without spaces between words, as Chinese and Japanese do.
 - Use the glossary translations.
 - Follow the style note when there is one.
 - Match the tone and the length of the human versions. Interface text must stay short.

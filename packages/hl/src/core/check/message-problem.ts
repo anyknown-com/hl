@@ -8,6 +8,8 @@ export function messageProblem(message: string, sourceMessage: string | undefine
 
 	if (sourceMessage === undefined) return "not in the source locale"
 
+	if (message.trim() === "" && sourceMessage.trim() !== "") return "empty"
+
 	const sourceNames = argumentList(sourceMessage)
 
 	if (sourceNames instanceof MessageSyntaxError || names === sourceNames) return undefined

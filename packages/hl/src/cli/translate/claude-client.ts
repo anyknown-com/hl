@@ -1,30 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk"
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod"
-import {
-	DEFAULT_MODEL,
-	EFFORT,
-	FALLBACK_BETA,
-	MAX_TOKENS,
-	SYSTEM_PROMPT,
-} from "../../core/translate/constants"
-import { translationSchema } from "../../core/translate/schemas"
+import { directClient } from "../../core/translate/direct-client"
 import type { ModelClient } from "../../core/translate/types"
+import { askBatch } from "./ask-batch"
+import { askDirect } from "./ask-direct"
 
-export function claudeClient(model: string): ModelClient {
-	const client = new Anthropic()
-	const tuned = model === DEFAULT_MODEL
+export function claudeClient(
+	model: string,
+	batchThreshold: number,
+	anthropic = new Anthropic(),
+): ModelClient {
+	const direct = directClient(askDirect(anthropic, model))
+	const batch = askBatch(anthropic, model)
 
-	return async (batch) => {
-		const stream = client.beta.messages.stream({
-			model,
-			max_tokens: MAX_TOKENS,
-			betas: tuned ? [FALLBACK_BETA] : undefined,
-			fallbacks: tuned ? "default" : undefined,
-			output_config: { effort: tuned ? EFFORT : undefined, format: betaZodOutputFormat(translationSchema) },
-			system: SYSTEM_PROMPT,
-			messages: [{ role: "user", content: JSON.stringify(batch) }],
-		})
-
-		return (await stream.finalMessage()).parsed_output
-	}
+	return (batches) => (batches.length > batchThreshold ? batch(batches) : direct(batches))
 }
