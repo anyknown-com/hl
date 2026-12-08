@@ -367,7 +367,7 @@ Options:
 - The edge-space reference is the first locale in `human` whose language puts spaces between words. The rule skips:
   - locales whose language writes without spaces between words: `zh`, `ja`, `th`, `lo`, `km` and `my`;
   - messages where the reference or the message is empty or only whitespace;
-  - a missing trailing space when the message ends with an apostrophe (`'` or `’`), as in the Italian `e l'`.
+  - a missing trailing space when the message ends with an elision apostrophe (`'` or `’`), as in Italian `e l'` or French `de l'`: the elided article joins the next part.
 - It also reports map prefixes in `_meta` that match no key, and map entries that take arguments.
 - Each problem is one line: `<file>:<key>: <problem>`.
 - It exits with 1 when there is a problem.

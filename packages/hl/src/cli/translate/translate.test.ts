@@ -241,7 +241,7 @@ describe("hl translate", () => {
 		])
 	})
 
-	it("keeps the edge spaces of en in a language that puts spaces between words", async () => {
+	it("keeps the edge spaces of en in a language that puts spaces between words, but for an elision", async () => {
 		const dir = copyFixture()
 		const ask = answering((message) => message.trimEnd())
 
@@ -249,7 +249,11 @@ describe("hl translate", () => {
 			json.waiting = "Waiting for {name} "
 		})
 		await translate({ config: join(dir, "hl.config.json") }, directClient(ask))
+		editJson(join(dir, "catalog/en/pass/approvals.json"), (json) => {
+			json.title = " and "
+		})
 		editJson(join(dir, "catalog/ru/pass/approvals.json"), (json) => {
+			json.title = " e l'"
 			json.waiting = "ru: Waiting for {name}"
 		})
 
