@@ -1,0 +1,27 @@
+name: swift
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "swift/**"
+      - "Package.swift"
+      - ".github/workflows/swift.yml"
+  pull_request:
+    paths:
+      - "swift/**"
+      - "Package.swift"
+      - ".github/workflows/swift.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test

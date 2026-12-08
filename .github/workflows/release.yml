@@ -1,0 +1,46 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          # Do not set registry-url: setup-node writes an .npmrc with an empty _authToken, and OIDC then fails.
+      # Node 22 ships npm 10.x; trusted publishing needs >= 11.5.1.
+      - run: npm install --global npm@latest
+      - run: pnpm install --frozen-lockfile
+
+      - name: tag matches package.json version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./packages/hl/package.json').version")
+          test "$tag" = "$pkg" || { echo "tag v$tag != packages/hl/package.json $pkg"; exit 1; }
+
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+
+      # prepublishOnly already ran above, so skip scripts.
+      # Auth is OIDC: the trusted publisher on npmjs.com binds @anyknown/hl to anyknown-com/hl / release.yml.
+      # Prerelease tags (vX.Y.Z-alpha.N) go to the dist-tag "next".
+      - name: npm publish
+        working-directory: packages/hl
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            npm publish --ignore-scripts --tag next
+          else
+            npm publish --ignore-scripts
+          fi

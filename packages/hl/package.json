@@ -1,0 +1,72 @@
+{
+	"name": "@anyknown/hl",
+	"version": "0.1.0-alpha.0",
+	"description": "hl (human language): server-less i18n string host. One bucket + CDN, typed keys for TypeScript and Swift.",
+	"keywords": [
+		"i18n",
+		"icu",
+		"l10n",
+		"localization",
+		"r2",
+		"react",
+		"swift",
+		"translation"
+	],
+	"bugs": {
+		"url": "https://github.com/anyknown-com/hl/issues"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/anyknown-com/hl.git",
+		"directory": "packages/hl"
+	},
+	"bin": {
+		"hl": "./dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./react": {
+			"types": "./dist/react.d.ts",
+			"default": "./dist/react.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+	},
+	"devDependencies": {
+		"@testing-library/react": "^16.3.3",
+		"@types/node": "^26.6.11",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"happy-dom": "^20.14.6",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"tsdown": "^0.23.8",
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.12"
+	},
+	"peerDependencies": {
+		"react": "^18.0.0 || ^19.0.0"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
+	}
+}
