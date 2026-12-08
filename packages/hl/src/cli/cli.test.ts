@@ -120,6 +120,12 @@ describe("hl build", () => {
 			"pass/approvals.waiting",
 		])
 	})
+
+	it("asks for a commit when the catalog is not in git", () => {
+		const dir = copyFixture()
+
+		expect(() => build({ config: join(dir, "hl.config.json") })).toThrow("commit it or pass --built-at")
+	})
 })
 
 describe("TypeScript accessors", () => {
