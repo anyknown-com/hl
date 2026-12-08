@@ -16,7 +16,14 @@ export type Catalog = {
 
 export type Project = { config: Config; catalog: Catalog }
 
-export type CliOptions = { config: string; builtAt?: string; locales?: string[]; model?: string }
+export type CliOptions = {
+	config: string
+	builtAt?: string
+	locales?: string[]
+	model?: string
+	target?: string
+	to?: string
+}
 
 export type ArgumentType = "number" | "string"
 
@@ -31,3 +38,9 @@ export type AccessorLeaf = {
 export type SwiftParameter = { label: string; type: "Int" | "String"; entry: string }
 
 export type AccessorTree = Map<string, AccessorTree | AccessorLeaf>
+
+export type Store = {
+	exists: (key: string) => Promise<boolean>
+	read: (key: string) => Promise<unknown>
+	write: (key: string, body: string, cacheControl: string) => Promise<void>
+}

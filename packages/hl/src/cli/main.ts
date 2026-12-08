@@ -4,12 +4,16 @@ import { z } from "zod"
 import { build } from "./commands/build"
 import { check } from "./commands/check"
 import { translate } from "./commands/translate"
+import { publish } from "./commands/publish"
+import { rollback } from "./commands/rollback"
 import { DEFAULT_CONFIG, USAGE } from "./constants"
 
 const commands = new Map([
 	["build", build],
 	["check", check],
 	["translate", translate],
+	["publish", publish],
+	["rollback", rollback],
 ])
 
 try {
@@ -20,6 +24,8 @@ try {
 			"built-at": { type: "string" },
 			locale: { type: "string", multiple: true },
 			model: { type: "string" },
+			target: { type: "string" },
+			to: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	})
@@ -34,6 +40,8 @@ try {
 			builtAt: values["built-at"],
 			locales: values.locale,
 			model: values.model,
+			target: values.target,
+			to: values.to,
 		})
 } catch (error) {
 	process.stderr.write(

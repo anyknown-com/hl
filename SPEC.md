@@ -28,7 +28,7 @@ All files for one target live under `<base>/<project>/<target>/`.
 | --- | --- | --- |
 | `v/<hash>/<locale>.json` | The messages of one locale. Immutable. | `public, max-age=31536000, immutable` |
 | `manifest.json` | The current version. | `public, max-age=60, stale-while-revalidate=86400` |
-| `versions.json` | The history of published versions. | Not read by clients. |
+| `versions.json` | The history of published versions: a JSON array of manifests, oldest first. Not read by clients. | `no-store` |
 
 - `<hash>` is the first 16 hex characters of the SHA-256 of the bundle bytes.
 - The server sends an `ETag` with `manifest.json`.
@@ -117,7 +117,7 @@ All files for one target live under `<base>/<project>/<target>/`.
   "catalog": "catalog",
   "targets": {
     "web": { "include": ["root", "pass"], "out": "dist/hl/web", "ts": "src/messages.ts" },
-    "mac": { "include": ["pass"], "out": "dist/hl/mac", "swift": "Sources/App/L" }
+    "mac": { "include": ["pass"], "out": "dist/hl/mac", "swift": "Sources/App/L", "bucket": "app-hl" }
   }
 }
 ```
@@ -132,6 +132,7 @@ All files for one target live under `<base>/<project>/<target>/`.
   - `out`: the output directory of `hl build`.
   - `ts`: optional. The path of the generated TypeScript module.
   - `swift`: optional. The directory of the generated Swift files.
+  - `bucket`: optional. The S3 bucket that `publish` and `rollback` use.
 - Paths are relative to the config file.
 
 ## Lock: `hl.lock.json`
@@ -327,6 +328,8 @@ Options:
 - `--built-at <time>`: `build` only. Overrides `builtAt`.
 - `--locale <locale>`: `translate` only. Translates only this locale. Repeat it for more locales.
 - `--model <id>`: `translate` only. The Claude model. The default is `claude-opus-5-5`.
+- `--target <name>`: `publish` and `rollback`. The target.
+- `--to <version>`: `rollback` only. The version to roll back to.
 
 ### `hl check`
 
@@ -369,6 +372,19 @@ For each target, `hl build` writes to `<out>`:
   - It leaves out the keys that fail again, lists them as `<file>:<key>: <problem>`, and exits with 1.
 - It writes each catalog file with sorted keys, and the lock entry of each key that it writes.
 - It authenticates with `ANTHROPIC_API_KEY`.
+
+### `hl publish` and `hl rollback`
+
+- `hl publish --target <name>` uploads `<out>` of that target to `<bucket>/<project>/<target>/`, in the publish order above.
+  - It skips a bundle that is already in the bucket.
+  - Every file has `Content-Type: application/json`.
+  - When the current manifest has the same `builtAt` and `locales` as `build.json`, it uploads nothing.
+- `hl rollback --target <name> --to <version>` writes the entry `<version>` of `versions.json` as `manifest.json`.
+- Both read the store from the standard AWS environment variables:
+  - `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`;
+  - `AWS_ENDPOINT_URL_S3`, for example `https://<account>.r2.cloudflarestorage.com` for R2;
+  - `AWS_REGION`. The default is `auto`.
+- Requests use path-style URLs: `<endpoint>/<bucket>/<key>`.
 
 ## Hosting
 
