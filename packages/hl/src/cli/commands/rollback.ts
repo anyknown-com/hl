@@ -1,5 +1,5 @@
-import { MANIFEST, MANIFEST_CACHE_CONTROL, VERSIONS } from "../constants"
-import { versionsSchema } from "../schemas"
+import { MANIFEST, MANIFEST_CACHE_CONTROL, VERSIONS } from "../../core/constants"
+import { versionsSchema } from "../../core/schemas"
 import { targetStore } from "../store/target-store"
 import type { CliOptions } from "../types"
 

@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import type { configSchema, metaSchema } from "./schemas"
+import type { buildSchema, configSchema, metaSchema } from "./schemas"
 
 export type Config = z.output<typeof configSchema>
 
@@ -43,3 +43,15 @@ export type AccessorLeaf = {
 export type SwiftParameter = { label: string; type: "Int" | "String"; entry: string }
 
 export type AccessorTree = Map<string, AccessorTree | AccessorLeaf>
+
+export type Build = z.output<typeof buildSchema>
+
+export type Store = {
+	exists: (key: string) => Promise<boolean>
+	read: (key: string) => Promise<unknown>
+	write: (key: string, body: string, cacheControl: string) => Promise<void>
+}
+
+export type Published =
+	| { status: "unchanged"; version: number }
+	| { status: "published"; version: number; uploaded: number; total: number }

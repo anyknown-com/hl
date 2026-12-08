@@ -27,13 +27,3 @@ See SPEC.md in https://github.com/anyknown-com/hl.
 `
 
 export const DEFAULT_CONFIG = "hl.config.json"
-
-export const MANIFEST = "manifest.json"
-
-export const VERSIONS = "versions.json"
-
-export const BUNDLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
-
-export const MANIFEST_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=86400"
-
-export const VERSIONS_CACHE_CONTROL = "no-store"

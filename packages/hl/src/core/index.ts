@@ -6,7 +6,8 @@ export { accessorChanges } from "./codegen/accessor-changes"
 export { removeMessages } from "./edit/remove-messages"
 export { setMessages } from "./edit/set-messages"
 export { joinPath } from "./path/join-path"
-export { configSchema } from "./schemas"
+export { publishBuild } from "./publish/publish-build"
+export { buildSchema, configSchema } from "./schemas"
 export { catalogStatus } from "./status/catalog-status"
 export type { CatalogStatus, Entry } from "./status/types"
 export { DEFAULT_MODEL, LOCK_FILE } from "./translate/constants"
@@ -23,6 +24,7 @@ export type {
 	Usage,
 } from "./translate/types"
 export type {
+	Build,
 	BuildInput,
 	BuildOutput,
 	Config,
@@ -31,5 +33,7 @@ export type {
 	Output,
 	Problem,
 	ProjectInput,
+	Published,
+	Store,
 	Target,
 } from "./types"

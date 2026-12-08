@@ -1,6 +1,6 @@
 import { AwsClient } from "aws4fetch"
 import { s3EnvSchema } from "../schemas"
-import type { Store } from "../types"
+import type { Store } from "../../core/types"
 
 export function createStore(bucket: string, prefix: string): Store {
 	const env = s3EnvSchema.parse(process.env)

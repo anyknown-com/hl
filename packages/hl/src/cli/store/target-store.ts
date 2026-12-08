@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { loadConfig } from "../project/load-config"
-import type { CliOptions, Store } from "../types"
+import type { Store } from "../../core/types"
+import type { CliOptions } from "../types"
 import { createStore } from "./create-store"
 
 export function targetStore(options: CliOptions): { out: string; store: Store } {

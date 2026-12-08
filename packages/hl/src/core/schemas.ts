@@ -41,3 +41,16 @@ export const metaSchema = z.strictObject({
 export const builtAtSchema = z.iso
 	.datetime({ offset: true })
 	.transform((value) => new Date(value).toISOString())
+
+const bundleHashesSchema = z.record(z.string(), z.string())
+
+export const buildSchema = z.strictObject({ builtAt: z.iso.datetime(), locales: bundleHashesSchema })
+
+export const manifestSchema = z.strictObject({
+	version: z.number().int().positive(),
+	published: z.iso.datetime(),
+	builtAt: z.iso.datetime(),
+	locales: bundleHashesSchema,
+})
+
+export const versionsSchema = z.array(manifestSchema)

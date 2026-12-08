@@ -1,33 +1,24 @@
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { isDeepStrictEqual } from "node:util"
-import { MANIFEST, MANIFEST_CACHE_CONTROL, VERSIONS, VERSIONS_CACHE_CONTROL } from "../constants"
+import { publishBuild } from "../../core/publish/publish-build"
+import { buildSchema } from "../../core/schemas"
 import { readJson } from "../project/read-json"
-import { buildSchema, manifestSchema, versionsSchema } from "../schemas"
 import { targetStore } from "../store/target-store"
-import { uploadBundle } from "../store/upload-bundle"
 import type { CliOptions } from "../types"
 
 export async function publish(options: CliOptions): Promise<void> {
 	const { out, store } = targetStore(options)
 	const built = readJson(join(out, "build.json"), buildSchema)
-	const current = manifestSchema.optional().parse(await store.read(MANIFEST))
+	const read = async (keys: string[]) => keys.map((key) => readFileSync(join(out, key), "utf8"))
+	const published = await publishBuild(store, built, read)
 
-	if (current?.builtAt === built.builtAt && isDeepStrictEqual(current.locales, built.locales)) {
-		process.stdout.write(`Version ${current.version} is already this build. Nothing to publish.\n`)
+	if (published.status === "unchanged") {
+		process.stdout.write(`Version ${published.version} is already this build. Nothing to publish.\n`)
 
 		return
 	}
 
-	const keys = Object.entries(built.locales).map(([locale, hash]) => `v/${hash}/${locale}.json`)
-	const uploaded = await Promise.all(keys.map((key) => uploadBundle(store, out, key)))
-	const versions = versionsSchema.parse((await store.read(VERSIONS)) ?? [])
-	const version = (versions.at(-1)?.version ?? 0) + 1
-	const manifest = { version, published: new Date().toISOString(), ...built }
+	const { version, uploaded, total } = published
 
-	await store.write(VERSIONS, JSON.stringify([...versions, manifest]), VERSIONS_CACHE_CONTROL)
-	await store.write(MANIFEST, JSON.stringify(manifest), MANIFEST_CACHE_CONTROL)
-
-	const count = uploaded.filter(Boolean).length
-
-	process.stdout.write(`Published version ${version}. Uploaded ${count} of ${keys.length} bundles.\n`)
+	process.stdout.write(`Published version ${version}. Uploaded ${uploaded} of ${total} bundles.\n`)
 }
