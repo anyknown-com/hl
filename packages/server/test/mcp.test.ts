@@ -2,6 +2,7 @@ import { reset } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import { Client, StreamableHTTPClientTransport, UnauthorizedError } from "@modelcontextprotocol/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { WRITE_MAX_BYTES } from "../src/constants"
 import { Browser } from "./browser"
 import type { FakeGitHub } from "./fake-github"
 import { installFakes } from "./install-fakes"
@@ -124,5 +125,25 @@ describe("MCP end to end", () => {
 		expect((await callTool(client, "publish")).body).toMatchObject({ status: "published", version: 1 })
 		expect((await env.PUBLIC_BUCKET.list({ prefix: "other/" })).objects).toEqual([])
 		expect(await bucketJson("manifest.json")).toMatchObject({ version: 1 })
+	})
+	it("publishes one at a time, so a second publish of the same build adds no version", async () => {
+		const client = await connect()
+
+		await callTool(client, "set", { messages: { "app.title": { en: "Mailbox" } } })
+
+		const both = await Promise.all([callTool(client, "publish"), callTool(client, "publish")])
+
+		expect(both.map(({ body }) => body.status).toSorted()).toEqual(["published", "unchanged"])
+		expect(await bucketJson("versions.json")).toHaveLength(1)
+	})
+
+	it("refuses a request body over the limit with 413", async () => {
+		const client = await connect()
+		const messages = { "app.title": { en: "x".repeat(WRITE_MAX_BYTES) } }
+
+		await expect(client.callTool({ name: "set", arguments: { messages } })).rejects.toThrow(
+			"Payload Too Large",
+		)
+		expect(github.writers).toEqual([])
 	})
 })

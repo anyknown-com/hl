@@ -174,6 +174,26 @@ describe("studio", () => {
 		expect(field(root, ".entry.current td").textContent).toBe("Welcome back")
 	})
 
+	it("says which limit stopped a save", async () => {
+		const error = "You made 30 writes in the last hour. Try again in 12 minutes."
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn<typeof globalThis.fetch>(async () => Response.json({ error }, { status: 429 })),
+		)
+
+		const root = await mountStudio()
+
+		await open(root, "home.title")
+		await enter(field<HTMLTextAreaElement>(root, "#message-en"), "Welcome back")
+		field<HTMLButtonElement>(root, ".save-bar .primary").click()
+		await settle()
+
+		expect(field(root, ".save-status").textContent).toBe(
+			`Not saved. ${error} Your edits stay in this tab until you reload.`,
+		)
+	})
+
 	it("shows a reader every message without editors", async () => {
 		const root = await mountStudio("read")
 

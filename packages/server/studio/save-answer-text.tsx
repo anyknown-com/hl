@@ -4,6 +4,8 @@ import type { SaveAnswer } from "./types"
 
 const KEPT = "Your edits are still here; save again."
 
+const TOO_MANY = "This server is getting too many saves. Wait a few minutes, then save again."
+
 export function SaveAnswerText({ answer, repo }: { answer: SaveAnswer; repo: string }) {
 	switch (answer.kind) {
 		case "saved": {
@@ -49,6 +51,12 @@ export function SaveAnswerText({ answer, repo }: { answer: SaveAnswer; repo: str
 			return (
 				<p class="problem">
 					Not saved: this server cannot save yet. Your edits stay in this tab until you reload.
+				</p>
+			)
+		case "limited":
+			return (
+				<p class="problem">
+					Not saved. {answer.error ?? TOO_MANY} Your edits stay in this tab until you reload.
 				</p>
 			)
 		case "unreachable":

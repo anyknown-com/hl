@@ -1,5 +1,7 @@
-import { reset } from "cloudflare:test"
+import { reset, runInDurableObject } from "cloudflare:test"
+import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { SERVER_TRANSLATIONS_PER_DAY, SERVER_USAGE_KEY } from "../src/write/constants"
 import type { FakeClaude } from "./fake-claude"
 import type { FakeGitHub } from "./fake-github"
 import { installFakes } from "./install-fakes"
@@ -195,5 +197,18 @@ describe("writes", () => {
 
 		expect(first.map(({ status }) => status)).toEqual(Array(30).fill(200))
 		expect(await keepTitle()).toMatchObject({ status: 429 })
+	})
+	it("answers 429 before it spends on translation when all users together used the day's translations", async () => {
+		const writer = env.REPO_WRITER.getByName("anyknown-com/loop")
+		const usage = { day: new Date().toISOString().slice(0, 10), translations: SERVER_TRANSLATIONS_PER_DAY }
+
+		await runInDurableObject(writer, (_, state) => state.storage.kv.put(SERVER_USAGE_KEY, usage))
+
+		expect(await setTitle()).toMatchObject({
+			status: 429,
+			body: { error: expect.stringContaining("all users") },
+		})
+		expect(claude.calls).toBe(0)
+		expect(github.writers).toEqual([])
 	})
 })

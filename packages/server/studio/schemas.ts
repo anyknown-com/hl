@@ -19,3 +19,5 @@ export const savedSchema = z.object({
 export const problemsSchema = z.object({
 	problems: z.array(z.object({ file: z.string(), key: z.string(), issue: z.string() })),
 })
+
+export const limitedSchema = z.object({ error: z.string().optional() }).catch({})

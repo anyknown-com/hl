@@ -1,5 +1,6 @@
 import { reset } from "cloudflare:test"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { WRITE_MAX_BYTES } from "../src/constants"
 import { installFakeGitHub } from "./install-fake-github"
 import { logIn } from "./log-in"
 import { sessionCookie } from "./session-cookie"
@@ -19,8 +20,8 @@ afterEach(async () => {
 	await reset()
 })
 
-const write = (headers: Record<string, string>, body = "{}") =>
-	call("/api/set", { method: "POST", headers: { cookie, ...headers }, body })
+const write = (headers: Record<string, string>, body = "{}", path = "/api/set") =>
+	call(path, { method: "POST", headers: { cookie, ...headers }, body })
 
 describe("write guard", () => {
 	it("refuses a write from another origin", async () => {
@@ -39,5 +40,12 @@ describe("write guard", () => {
 		const response = await write({ origin: ORIGIN, "content-type": "application/json" })
 
 		expect(response.status).toBe(400)
+	})
+	it("refuses a write body over the limit with 413", async () => {
+		const headers = { origin: ORIGIN, "content-type": "application/json" }
+		const body = JSON.stringify({ messages: { "app.title": { en: "x".repeat(WRITE_MAX_BYTES) } } })
+
+		expect((await write(headers, body)).status).toBe(413)
+		expect((await write(headers, body, "/api/remove")).status).toBe(413)
 	})
 })

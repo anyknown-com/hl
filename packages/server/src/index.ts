@@ -3,6 +3,7 @@ import { AUTHORIZE_PATH, CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./cons
 import { anonymousLimit, harden, misconfigured } from "./guard"
 import { requireSession } from "./middleware/require-session"
 import { webhookBodyLimit } from "./middleware/webhook-body-limit"
+import { writeBodyLimit } from "./middleware/write-body-limit"
 import { writeGuard } from "./middleware/write-guard"
 import { oauthProvider, oauthRoute } from "./oauth"
 import { answerConsent } from "./routes/answer-consent"
@@ -35,8 +36,8 @@ app.get("/api/me", me)
 app.get("/api/entries", listEntries)
 app.get("/api/entries/:key{.+}", getEntry)
 app.post("/api/logout", logout)
-app.post("/api/set", postSet)
-app.post("/api/remove", postRemove)
+app.post("/api/set", writeBodyLimit, postSet)
+app.post("/api/remove", writeBodyLimit, postRemove)
 
 export { RepoWriter } from "./write"
 

@@ -37,7 +37,9 @@ export type Refused = { status: "problems"; problems: Problem[] }
 
 export type Limited = { status: "limited"; error: string }
 
-export type Usage = { writes: number[]; day: string; translations: number }
+export type DailyTranslations = { day: string; translations: number }
+
+export type Usage = DailyTranslations & { writes: number[] }
 
 export type Committed = { status: "committed"; commit: string; url: string; translated: Translated }
 

@@ -1,4 +1,4 @@
-import { problemsSchema, savedSchema } from "./schemas"
+import { limitedSchema, problemsSchema, savedSchema } from "./schemas"
 import type { SaveAnswer } from "./types"
 
 export async function saveAnswer(response: Response): Promise<SaveAnswer> {
@@ -8,6 +8,10 @@ export async function saveAnswer(response: Response): Promise<SaveAnswer> {
 	if (response.status === 403) return { kind: "refused" }
 	if (response.status === 401) return { kind: "logged-out" }
 	if (response.status === 501) return { kind: "unavailable" }
+
+	if (response.status === 429) {
+		return { kind: "limited", ...limitedSchema.parse(await response.json().catch(() => undefined)) }
+	}
 
 	return { kind: "failed", status: response.status }
 }

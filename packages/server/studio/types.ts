@@ -32,4 +32,5 @@ export type SaveAnswer =
 	| { kind: "saved"; commit: string; url: string; translated: Record<string, number> }
 	| { kind: "problems"; problems: Problem[] }
 	| { kind: "conflict" | "refused" | "logged-out" | "unavailable" | "unreachable" }
+	| { kind: "limited"; error?: string }
 	| { kind: "failed"; status: number }
