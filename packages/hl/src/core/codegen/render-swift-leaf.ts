@@ -2,6 +2,7 @@ import { SWIFT_INDENT } from "../constants"
 import type { AccessorLeaf } from "../types"
 import { swiftIdentifier } from "./swift-identifier"
 import { swiftParameters } from "./swift-parameters"
+import { swiftSignature } from "./swift-signature"
 import { swiftString } from "./swift-string"
 
 export function renderSwiftLeaf(leaf: AccessorLeaf, name: string, indent: string): string[] {
@@ -23,7 +24,7 @@ export function renderSwiftLeaf(leaf: AccessorLeaf, name: string, indent: string
 	}
 
 	const parameters = swiftParameters(leaf.message)
-	const signature = parameters.map(({ label, type }) => `${label}: ${type}`).join(", ")
+	const signature = swiftSignature(parameters)
 	const values = `[${parameters.map(({ entry }) => entry).join(", ")}]`
 
 	return [

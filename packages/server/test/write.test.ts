@@ -6,7 +6,7 @@ import { installFakes } from "./install-fakes"
 import { logIn } from "./log-in"
 import { sessionCookie } from "./session-cookie"
 import { call, ORIGIN } from "./worker"
-import { en, writeFiles } from "./write-files"
+import { config, en, writeFiles } from "./write-files"
 
 let github: FakeGitHub
 let claude: FakeClaude
@@ -35,6 +35,8 @@ const post = async (path: string, body: object, as = cookie) => {
 const setTitle = () => post("/api/set", { messages: { "app.title": { en: "Mailbox" } } })
 
 const read = (path: string) => JSON.parse(github.files.get(path)!)
+
+const withGreet = (greet: string) => JSON.stringify({ ...en, greet })
 
 const problem = (file: string, key: string, issue: string) => ({
 	status: 422,
@@ -146,6 +148,26 @@ describe("writes", () => {
 			status: 422,
 			body: { problems: [{ file: "i18n", key, issue }] },
 		})
+		expect(github.writers).toEqual([])
+	})
+
+	it("refuses a reorder of arguments that changes a Swift accessor", async () => {
+		const swift = { ...config, targets: { web: { ...config.targets.web, swift: "swift" } } }
+
+		await github.push({
+			"hl.config.json": JSON.stringify(swift),
+			"i18n/en/app.json": withGreet("{name} has {count, plural, other {# files}}"),
+			"i18n/de/app.json": withGreet("{name} hat {count, plural, other {# Dateien}}"),
+		})
+
+		const response = await post("/api/set", {
+			messages: { "app.greet": { en: "{count, plural, other {# files}} of {name}" } },
+		})
+
+		const issue =
+			"changes the accessor from { count: number; name: string }, Swift (name: String, count: Int) to { count: number; name: string }, Swift (count: Int, name: String)"
+
+		expect(response).toEqual(problem("i18n/en/app.json", "greet", issue))
 		expect(github.writers).toEqual([])
 	})
 })
