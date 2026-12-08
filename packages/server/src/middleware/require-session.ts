@@ -1,12 +1,15 @@
 import { deleteCookie, getCookie } from "hono/cookie"
 import { createMiddleware } from "hono/factory"
 import { SESSION_COOKIE, STUDIO_PATH } from "../constants"
+import { unanswered } from "../github"
 import { currentSession } from "../session"
 import type { AppEnv } from "../types"
 
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 	const id = getCookie(c, SESSION_COOKIE, "host")
-	const session = id === undefined ? undefined : await currentSession(c.env, id)
+	const session = id === undefined ? undefined : await currentSession(c.env, id).catch(unanswered)
+
+	if (session === "retry") return c.text("GitHub did not answer. Try again in a minute.", 503)
 
 	if (id === undefined || session === undefined) {
 		deleteCookie(c, SESSION_COOKIE, { prefix: "host" })

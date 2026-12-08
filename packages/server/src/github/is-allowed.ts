@@ -10,5 +10,8 @@ export async function isAllowed(env: Env, login: string): Promise<boolean> {
 	const [org] = env.REPO.split("/")
 	const membership = await githubApi(await appToken(env), `/orgs/${org}/members/${login}`)
 
-	return membership.status === 204
+	if (membership.status === 204) return true
+	if (membership.status === 404) return false
+
+	throw new Error(`GitHub membership of ${login}: HTTP ${membership.status}`)
 }

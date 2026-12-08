@@ -13,6 +13,8 @@ export async function oauthToken(env: Env, grant: Record<string, string>): Promi
 		}),
 	})
 
+	if (!response.ok) throw new Error(`GitHub token endpoint: HTTP ${response.status}`)
+
 	const result = oauthTokenSchema.safeParse(await response.json())
 
 	if (!result.success) return undefined

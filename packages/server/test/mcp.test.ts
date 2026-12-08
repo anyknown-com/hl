@@ -27,7 +27,7 @@ afterEach(async () => {
 const transport = (authProvider: TestOAuthClient) =>
 	new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), { authProvider, fetch: workerFetch })
 
-const connect = async () => {
+const connect = async (decision?: string) => {
 	const authProvider = new TestOAuthClient()
 	const first = transport(authProvider)
 
@@ -36,7 +36,7 @@ const connect = async () => {
 	)
 
 	const code = github.person("ana", { push: true, pull: true })
-	const redirect = await logInToClient(new Browser(), authProvider.authorizationUrl, code)
+	const redirect = await logInToClient(new Browser(), authProvider.authorizationUrl, code, decision)
 
 	await first.finishAuth(redirect.searchParams)
 
@@ -61,7 +61,7 @@ describe("MCP end to end", () => {
 		const client = await connect()
 		const { tools } = await client.listTools()
 
-		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "set", "remove", "check", "publish"])
+		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check", "set", "remove", "publish"])
 
 		const found = await callTool(client, "search", { text: "inbox" })
 
@@ -93,5 +93,15 @@ describe("MCP end to end", () => {
 			github.files.get(`dist/${bundle}`),
 		)
 		expect((await callTool(client, "publish")).body).toMatchObject({ status: "unchanged", version: 1 })
+	})
+
+	it("gives a connection the user allowed to read only the read tools", async () => {
+		const client = await connect("read")
+		const { tools } = await client.listTools()
+		const set = client.callTool({ name: "set", arguments: { messages: { "app.title": { en: "x" } } } })
+
+		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check"])
+		await expect(set).rejects.toThrow("Tool set not found")
+		expect(github.writers).toEqual([])
 	})
 })

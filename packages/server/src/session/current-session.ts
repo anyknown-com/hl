@@ -12,7 +12,7 @@ export async function currentSession(env: Env, id: string): Promise<Session | un
 	if (session === undefined || Date.now() - session.checkedAt < CHECK_INTERVAL_MS) return session
 
 	const tokens = await freshTokens(env, id, session)
-	const grant = tokens === undefined ? undefined : await checkAccess(env, tokens.accessToken)
+	const grant = tokens === undefined ? undefined : await checkAccess(env, tokens.accessToken, session.id)
 
 	if (tokens === undefined || grant === undefined) {
 		await deleteSession(env, id)

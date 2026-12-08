@@ -49,3 +49,5 @@ export const COMMIT_KEYS = 3
 export const SEARCH_LIMIT = 50
 
 export const SEARCH_LIMIT_MAX = 500
+
+export const MCP_SCOPES = ["read", "write"]

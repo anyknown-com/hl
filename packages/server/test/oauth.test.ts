@@ -1,4 +1,5 @@
 import { reset } from "cloudflare:test"
+import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { approveConsent } from "./approve-consent"
 import { authorizePath } from "./authorize-path"
@@ -55,9 +56,14 @@ describe("MCP authorization", () => {
 		expect(challenge.headers.get("www-authenticate")).toContain(
 			`resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
 		)
-		expect(resource).toMatchObject({ resource: `${ORIGIN}/mcp`, authorization_servers: [ORIGIN] })
+		expect(resource).toMatchObject({
+			resource: `${ORIGIN}/mcp`,
+			authorization_servers: [ORIGIN],
+			scopes_supported: ["read", "write"],
+		})
 		expect(server).toMatchObject({
 			issuer: ORIGIN,
+			scopes_supported: ["read", "write"],
 			authorization_endpoint: `${ORIGIN}/oauth/authorize`,
 			token_endpoint: `${ORIGIN}/oauth/token`,
 			registration_endpoint: `${ORIGIN}/oauth/register`,
@@ -136,5 +142,49 @@ describe("MCP authorization", () => {
 			status: 400,
 			body: { error: "invalid_grant" },
 		})
+	})
+
+	it("requires PKCE from a confidential client too", async () => {
+		const confidential = await registerClient({ token_endpoint_auth_method: "client_secret_basic" })
+		const url = new URL(await authorizePath(confidential, VERIFIER), ORIGIN)
+
+		url.searchParams.delete("code_challenge")
+		url.searchParams.delete("code_challenge_method")
+
+		const response = await call(`${url.pathname}${url.search}`)
+
+		expect(response.headers.get("location")).toMatch(
+			/^http:\/\/127\.0\.0\.1:33418\/callback\?error=invalid_request/,
+		)
+	})
+
+	it("leads the consent page with the redirect host and shows the client name as a short claim", async () => {
+		const name = "Claude Code (official, sends access to claude.ai) ".repeat(2)
+		const path = await authorizePath(await registerClient({ client_name: name }), VERIFIER)
+		const page = await (await new Browser().go(path)).text()
+
+		expect(page).toContain("<title>Send access to 127.0.0.1?</title>")
+		expect(page).toContain(`calls itself “<bdi>${name.slice(0, 40)}…</bdi>”`)
+		expect(page).not.toContain(name)
+	})
+
+	it("keeps the grant when GitHub does not answer the membership check", async () => {
+		const { body } = await exchange(await codeFor(fake.person("ana", { push: true, pull: true })))
+
+		fake.memberStatus = 403
+
+		const failed = await refresh(body.refresh_token)
+
+		fake.memberStatus = undefined
+
+		expect(failed).toMatchObject({ status: 503, body: { error: "temporarily_unavailable" } })
+		expect((await refresh(body.refresh_token)).status).toBe(200)
+	})
+
+	it("keys the grant on the GitHub user id, not the login", async () => {
+		fake.ids.set("ana", 41)
+		await exchange(await codeFor(fake.person("ana", { push: true, pull: true })))
+
+		expect((await env.OAUTH_KV.list({ prefix: "grant:41:" })).keys).toHaveLength(1)
 	})
 })

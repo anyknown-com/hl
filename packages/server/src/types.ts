@@ -31,7 +31,7 @@ export type AppEnv = { Bindings: Env; Variables: { session: Session; sessionId: 
 
 export type Access = Session["access"]
 
-export type Grant = Pick<Session, "login" | "access">
+export type Grant = Pick<Session, "id" | "login" | "access">
 
 export type Tokens = Session["tokens"]
 

@@ -17,5 +17,7 @@ export async function answerConsent(c: Context<AppEnv>): Promise<Response> {
 		return new Response(null, { status: 302, headers })
 	}
 
-	return beginMcpLogin(c.env, await oauth.approveConsent(c.req.raw, handle))
+	const scope = decision === "read" ? ["read"] : undefined
+
+	return beginMcpLogin(c.env, await oauth.approveConsent(c.req.raw, handle, { scope }))
 }

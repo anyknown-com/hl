@@ -12,6 +12,8 @@ const split = (expression: string) => expression.split(":") as [string, string]
 
 export class FakeGitHub {
 	members = new Set<string>()
+	memberStatus: number | undefined
+	ids = new Map<string, number>()
 	permissions = new Map<string, Permissions>()
 	git = new FakeGit()
 	writers: string[] = []
@@ -48,10 +50,10 @@ export class FakeGitHub {
 
 		if (path === "/login/oauth/access_token") return this.#token(await request.formData())
 		if (path === "/graphql") return this.#graphql(await request.json<GraphqlBody>())
-		if (path === "/user") return login === undefined ? json({}, 401) : json({ login, id: 1, name: null })
+		if (path === "/user") return this.#user(login)
 		if (path === `${REPO}/installation`) return json({ id: 7 })
 		if (path === "/app/installations/7/access_tokens") return this.#appToken()
-		if (member !== undefined) return new Response(null, { status: this.members.has(member) ? 204 : 404 })
+		if (member !== undefined) return this.#member(member)
 		if (git !== undefined) return this.#git(git, request, login)
 		if (path === REPO) return this.#repo(login)
 
@@ -78,6 +80,14 @@ export class FakeGitHub {
 		const moved = await this.git.updateRef((body as { sha: string }).sha)
 
 		return moved ? json({}) : json({ message: "Update is not a fast forward" }, 422)
+	}
+
+	#user(login: string | undefined): Response {
+		return login === undefined ? json({}, 401) : json({ login, id: this.ids.get(login) ?? 1, name: null })
+	}
+
+	#member(login: string): Response {
+		return new Response(null, { status: this.memberStatus ?? (this.members.has(login) ? 204 : 404) })
 	}
 
 	#repo(login: string | undefined): Response {

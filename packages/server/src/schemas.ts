@@ -5,6 +5,7 @@ export const loginStateSchema = z.object({ flow: z.literal("studio"), verifier: 
 export const upstreamDataSchema = z.object({ verifier: z.string() })
 
 export const sessionSchema = z.object({
+	id: z.number(),
 	login: z.string(),
 	access: z.enum(["read", "write"]),
 	tokens: z.object({ accessToken: z.string(), refreshToken: z.string(), expiresAt: z.number() }),
@@ -13,7 +14,10 @@ export const sessionSchema = z.object({
 
 export const grantPropsSchema = sessionSchema.omit({ checkedAt: true })
 
-export const consentFormSchema = z.object({ handle: z.string(), decision: z.enum(["approve", "deny"]) })
+export const consentFormSchema = z.object({
+	handle: z.string(),
+	decision: z.enum(["approve", "read", "deny"]),
+})
 
 export const filterSchema = z.object({
 	key: z.string().optional(),

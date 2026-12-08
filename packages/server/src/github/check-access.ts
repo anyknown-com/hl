@@ -5,16 +5,17 @@ import { readJson } from "./read-json"
 import { repoAccess } from "./repo-access"
 import { userSchema } from "./schemas"
 
-export async function checkAccess(env: Env, userToken: string): Promise<Grant | undefined> {
+export async function checkAccess(env: Env, userToken: string, knownId?: number): Promise<Grant | undefined> {
 	const user = await githubApi(userToken, "/user")
 
 	if (user.status === 401) return undefined
 
-	const { login } = await readJson(user, userSchema)
+	const { id, login } = await readJson(user, userSchema)
 
+	if (knownId !== undefined && id !== knownId) return undefined
 	if (!(await isAllowed(env, login))) return undefined
 
 	const access = await repoAccess(env, userToken)
 
-	return access === undefined ? undefined : { login, access }
+	return access === undefined ? undefined : { id, login, access }
 }

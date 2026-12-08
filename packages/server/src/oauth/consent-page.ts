@@ -1,13 +1,21 @@
 import type { ConsentDescription } from "@cloudflare/workers-oauth-provider"
 import { html, raw } from "hono/html"
-import { CONSENT_STYLE } from "./constants"
+import { askedScopes } from "./asked-scopes"
+import { CLIENT_NAME_MAX, CONSENT_STYLE } from "./constants"
+
+const shortName = (name: string) => {
+	const chars = [...name]
+
+	return chars.length > CLIENT_NAME_MAX ? `${chars.slice(0, CLIENT_NAME_MAX).join("")}…` : name
+}
 
 export function consentPage(
 	details: ConsentDescription,
 	handle: string,
 	repo: string,
 ): ReturnType<typeof html> {
-	const { clientName, redirectHost, redirectUri, redirectIsLoopback } = details
+	const { clientName, redirectHost, redirectUri, redirectIsLoopback, scope } = details
+	const edits = askedScopes(scope).includes("write")
 
 	const loopback = redirectIsLoopback
 		? html`<p class="warn">
@@ -15,27 +23,28 @@ export function consentPage(
 			</p>`
 		: ""
 
+	const readOnly = edits ? html`<button name="decision" value="read">Allow read only</button>` : ""
+
 	return html`<!doctype html>
 		<html lang="en">
 			<meta charset="utf-8" />
 			<meta name="viewport" content="width=device-width, initial-scale=1" />
-			<title>Allow ${clientName}?</title>
+			<title>Send access to ${redirectHost}?</title>
 			<style>
 				${raw(CONSENT_STYLE)}
 			</style>
 			<main>
-				<h1>Allow ${clientName} to use hl?</h1>
-				<p>
-					<strong>${clientName}</strong> wants to read and edit the messages of ${repo} as you. This app
-					registered itself, so hl cannot verify its name.
-				</p>
-				<p>Access goes to <strong>${redirectHost}</strong>:</p>
+				<h1>Send access to ${redirectHost}?</h1>
 				<p><code>${redirectUri}</code></p>
 				${loopback}
+				<p>The app calls itself “<bdi>${shortName(clientName)}</bdi>”.</p>
+				<p>It registered itself, so hl cannot check this name.</p>
+				<p>It asks to ${edits ? "read and edit" : "read"} the messages of ${repo} as you.</p>
 				<p>When you allow it, you log in with GitHub next.</p>
 				<form method="post">
 					<input type="hidden" name="handle" value="${handle}" />
-					<button name="decision" value="approve">Allow</button>
+					<button name="decision" value="approve">${edits ? "Allow read and edit" : "Allow"}</button>
+					${readOnly}
 					<button name="decision" value="deny">Deny</button>
 				</form>
 			</main>

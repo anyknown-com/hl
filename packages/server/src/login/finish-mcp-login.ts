@@ -1,5 +1,6 @@
 import type { AuthRequest } from "@cloudflare/workers-oauth-provider"
 import type { Context } from "hono"
+import { askedScopes } from "../oauth/asked-scopes"
 import type { AppEnv, Grant, GrantProps, Tokens } from "../types"
 
 export async function finishMcpLogin(
@@ -12,9 +13,9 @@ export async function finishMcpLogin(
 
 	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({
 		request,
-		userId: grant.login,
+		userId: String(grant.id),
 		metadata: {},
-		scope: request.scope,
+		scope: askedScopes(request.scope),
 		props,
 	})
 

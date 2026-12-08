@@ -37,3 +37,5 @@ export const setInputSchema = z.object({
 export const removeInputSchema = z.object({
 	keys: removeBodySchema.shape.keys.min(1).describe('The map entries to remove, for example ["app.zone/a"].'),
 })
+
+export const tokenScopeSchema = z.object({ auth: z.object({ scope: z.array(z.string()) }) })

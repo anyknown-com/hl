@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const userSchema = z.object({ login: z.string() })
+export const userSchema = z.object({ id: z.number(), login: z.string() })
 
 export const repoSchema = z.object({ permissions: z.object({ push: z.boolean(), pull: z.boolean() }) })
 
