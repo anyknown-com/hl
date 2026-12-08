@@ -8,7 +8,7 @@
 	"compatibility_date": "2026-11-28",
 	"workers_dev": false,
 	"routes": [
-		{ "pattern": "hl.anyknown.com/mcp", "zone_name": "anyknown.com" },
+		{ "pattern": "hl.anyknown.com/mcp*", "zone_name": "anyknown.com" },
 		{ "pattern": "hl.anyknown.com/studio*", "zone_name": "anyknown.com" },
 		{ "pattern": "hl.anyknown.com/api/*", "zone_name": "anyknown.com" },
 		{ "pattern": "hl.anyknown.com/oauth/*", "zone_name": "anyknown.com" },
