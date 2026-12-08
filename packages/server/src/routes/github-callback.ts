@@ -1,7 +1,7 @@
 import type { Context } from "hono"
 import { CALLBACK_PATH } from "../constants"
 import { checkAccess, oauthToken } from "../github"
-import { loginFlows, takeLoginState } from "../login"
+import { finishMcpLogin, finishStudioLogin, takeLoginState } from "../login"
 import type { AppEnv } from "../types"
 
 export async function githubCallback(c: Context<AppEnv>): Promise<Response> {
@@ -21,5 +21,7 @@ export async function githubCallback(c: Context<AppEnv>): Promise<Response> {
 
 	if (grant === undefined) return c.text("This GitHub account has no access to this hl server.", 403)
 
-	return loginFlows[login.flow](c, grant, tokens, login)
+	return login.flow === "mcp"
+		? finishMcpLogin(c, grant, tokens, login.request)
+		: finishStudioLogin(c, grant, tokens)
 }

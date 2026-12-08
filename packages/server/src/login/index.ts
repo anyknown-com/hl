@@ -1,3 +1,5 @@
 export { beginLogin } from "./begin-login"
-export { loginFlows } from "./login-flows"
+export { beginMcpLogin } from "./begin-mcp-login"
+export { finishMcpLogin } from "./finish-mcp-login"
+export { finishStudioLogin } from "./finish-studio-login"
 export { takeLoginState } from "./take-login-state"

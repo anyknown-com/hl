@@ -2,6 +2,8 @@ import { z } from "zod"
 
 export const loginStateSchema = z.object({ flow: z.literal("studio"), verifier: z.string() })
 
+export const upstreamDataSchema = z.object({ verifier: z.string() })
+
 export const sessionSchema = z.object({
 	login: z.string(),
 	access: z.enum(["read", "write"]),
@@ -9,7 +11,12 @@ export const sessionSchema = z.object({
 	checkedAt: z.number(),
 })
 
+export const grantPropsSchema = sessionSchema.omit({ checkedAt: true })
+
+export const consentFormSchema = z.object({ handle: z.string(), decision: z.enum(["approve", "deny"]) })
+
 export const filterSchema = z.object({
+	key: z.string().optional(),
 	text: z.string().optional(),
 	locale: z.string().optional(),
 	missing: z.stringbool().optional(),

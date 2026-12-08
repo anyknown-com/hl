@@ -1,7 +1,9 @@
 import { Hono } from "hono"
-import { CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
+import { AUTHORIZE_PATH, CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
 import { requireSession } from "./middleware/require-session"
 import { writeGuard } from "./middleware/write-guard"
+import { oauthProvider, oauthRoute } from "./oauth"
+import { answerConsent } from "./routes/answer-consent"
 import { getEntry } from "./routes/get-entry"
 import { githubCallback } from "./routes/github-callback"
 import { githubWebhook } from "./routes/github-webhook"
@@ -10,15 +12,18 @@ import { logout } from "./routes/logout"
 import { me } from "./routes/me"
 import { postRemove } from "./routes/post-remove"
 import { postSet } from "./routes/post-set"
+import { showConsent } from "./routes/show-consent"
 import { studioLogin } from "./routes/studio-login"
 import { studioPage } from "./routes/studio-page"
-import type { AppEnv } from "./types"
+import type { AppEnv, Env } from "./types"
 
 const app = new Hono<AppEnv>()
 
 app.get(`${STUDIO_PATH}/login`, studioLogin)
 app.get(CALLBACK_PATH, githubCallback)
 app.post(WEBHOOK_PATH, githubWebhook)
+app.get(AUTHORIZE_PATH, oauthRoute(showConsent))
+app.post(AUTHORIZE_PATH, oauthRoute(answerConsent))
 
 app.use(STUDIO_PATH, requireSession)
 app.use("/api/*", writeGuard, requireSession)
@@ -33,4 +38,7 @@ app.post("/api/remove", postRemove)
 
 export { RepoWriter } from "./write"
 
-export default app
+export default {
+	fetch: (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
+		oauthProvider(env, app).fetch(request, env, ctx),
+}

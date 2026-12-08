@@ -6,6 +6,14 @@ export const GITHUB_OAUTH = "https://github.com/login/oauth"
 
 export const CALLBACK_PATH = "/oauth/github/callback"
 
+export const AUTHORIZE_PATH = "/oauth/authorize"
+
+export const TOKEN_PATH = "/oauth/token"
+
+export const REGISTER_PATH = "/oauth/register"
+
+export const MCP_PATH = "/mcp"
+
 export const STUDIO_PATH = "/studio"
 
 export const WEBHOOK_PATH = "/api/github/webhook"
@@ -37,3 +45,7 @@ export const SNAPSHOT_VERSION = 1
 export const HEAD_OBJECT = "heads"
 
 export const COMMIT_KEYS = 3
+
+export const SEARCH_LIMIT = 50
+
+export const SEARCH_LIMIT_MAX = 500

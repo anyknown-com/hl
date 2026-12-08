@@ -1,0 +1,39 @@
+import { z } from "zod"
+import { SEARCH_LIMIT, SEARCH_LIMIT_MAX } from "../constants"
+import { removeBodySchema, setBodySchema } from "../schemas"
+
+export const searchInputSchema = z.object({
+	key: z.string().optional().describe('Keep only keys that start with this, for example "app.".'),
+	text: z
+		.string()
+		.optional()
+		.describe("Keep only keys whose key or message contains this text. Case is ignored."),
+	locale: z
+		.string()
+		.optional()
+		.describe('Match text and apply missing and stale in this locale only, for example "de".'),
+	missing: z.boolean().optional().describe("Keep only keys that have no message in a locale."),
+	stale: z.boolean().optional().describe("Keep only keys with a translation older than its source message."),
+	errors: z.boolean().optional().describe("Keep only keys with a check problem."),
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(SEARCH_LIMIT_MAX)
+		.default(SEARCH_LIMIT)
+		.describe("The maximum number of entries to return."),
+})
+
+export const getInputSchema = z.object({
+	key: z.string().describe('The full key, for example "app.title".'),
+})
+
+export const setInputSchema = z.object({
+	messages: setBodySchema.shape.messages.describe(
+		'For each key, the new message per human-written locale. Example: {"app.title": {"en": "Inbox"}}.',
+	),
+})
+
+export const removeInputSchema = z.object({
+	keys: removeBodySchema.shape.keys.min(1).describe('The map entries to remove, for example ["app.zone/a"].'),
+})

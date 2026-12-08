@@ -5,7 +5,10 @@
 	"compatibility_date": "2026-11-28",
 	"workers_dev": false,
 	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
-	"r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" }],
+	"r2_buckets": [
+		{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" },
+		{ "binding": "PUBLIC_BUCKET", "bucket_name": "anyknown-hl" },
+	],
 	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
 	"vars": {
@@ -13,6 +16,7 @@
 		"REPO": "anyknown-com/loop",
 		"BRANCH": "main",
 		"CONFIG_PATH": "hl.config.json",
+		"PUBLISH_TARGET": "apple",
 		"ALLOWED_LOGINS": [],
 		"GITHUB_APP_ID": "",
 		"GITHUB_CLIENT_ID": "",
