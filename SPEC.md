@@ -460,6 +460,7 @@ For each target, `hl build` writes to `<out>`:
   - It answers 304 to a matching `If-None-Match`, and 404 with `no-store` for a missing object.
   - It answers the CORS preflight with `GET`, `HEAD` and the request header `If-None-Match`.
   - Workers Cache keeps each answer as long as its `Cache-Control` allows, so most reads run neither the Worker nor a bucket read.
+  - Each answer has `Vary: X-Forwarded-Proto`, so a plain HTTP request never gets a cached copy and gets the 301 to HTTPS.
   - It runs on `workers.dev`, with no zone rules.
 - `edge` (edge mode): a custom domain of the bucket serves the bundles, as above. The Worker shares the bucket's host on these routes: `/mcp*`, `/studio*`, `/api/*`, `/oauth/*` and `/.well-known/oauth-*`. It does not answer bundle paths.
 - In both modes, every bundle has the server's origin. A page in the bucket could call the server as the signed-in user.

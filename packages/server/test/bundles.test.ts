@@ -12,6 +12,7 @@ const PUBLIC = {
 	"access-control-allow-origin": "*",
 	"access-control-expose-headers": "ETag",
 	"content-security-policy": "sandbox; default-src 'none'",
+	vary: "X-Forwarded-Proto",
 	"x-content-type-options": "nosniff",
 	"strict-transport-security": "max-age=63072000; includeSubDomains",
 }

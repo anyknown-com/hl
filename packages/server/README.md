@@ -161,6 +161,7 @@ In simple mode, the Worker answers these paths from the public bucket:
 - A missing object is a 404 with `no-store`.
 - Every other path is the server. The server answers with `no-store`.
 - `"cache": { "enabled": true }` in `wrangler.jsonc` turns on [Workers Cache](https://developers.cloudflare.com/workers/cache/). Cloudflare keeps each bundle answer for as long as its `Cache-Control` allows, and answers from that copy without running the Worker or reading the bucket. A deploy starts a new, empty cache.
+- The cache key has no scheme, so each bundle answer has `Vary: X-Forwarded-Proto`. A plain HTTP request never gets a cached copy: the Worker sends it to HTTPS.
 
 ## Edge mode
 

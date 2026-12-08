@@ -5,6 +5,7 @@ export const PUBLIC_HEADERS = {
 	"access-control-allow-origin": "*",
 	"access-control-expose-headers": "ETag",
 	"content-security-policy": "sandbox; default-src 'none'",
+	vary: "X-Forwarded-Proto",
 }
 
 export const PREFLIGHT_HEADERS = {
