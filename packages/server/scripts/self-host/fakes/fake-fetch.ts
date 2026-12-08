@@ -10,6 +10,8 @@ export async function fakeFetch(world: World, url: string, init: RequestInit = {
 	if (url === `${GITHUB_API}/users/acme`) return Response.json({ login: "acme", type: "Organization" })
 
 	if (url === `${GITHUB_API}/app-manifests/${CODE}/conversions` && init.method === "POST") {
+		if (world.conversionDown) throw new TypeError("fetch failed")
+
 		world.conversions += 1
 
 		return Response.json(

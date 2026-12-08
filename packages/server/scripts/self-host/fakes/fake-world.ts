@@ -29,6 +29,7 @@ export async function fakeWorld(): Promise<{ world: World; deps: Deps }> {
 		pages: [],
 		builds: 0,
 		conversions: 0,
+		conversionDown: false,
 		deployed: false,
 		installed: false,
 		secrets: new Map(),

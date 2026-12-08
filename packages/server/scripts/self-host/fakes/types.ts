@@ -10,6 +10,7 @@ export type World = {
 	pages: Page[]
 	builds: number
 	conversions: number
+	conversionDown: boolean
 	deployed: boolean
 	installed: boolean
 	secrets: Map<string, string>

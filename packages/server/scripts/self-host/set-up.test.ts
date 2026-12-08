@@ -2,7 +2,13 @@ import { createPrivateKey } from "node:crypto"
 import { readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
-import { CLIENT_SECRET, CLOUDFLARE_TOKEN, TYPED_IN_WRANGLER, WEBHOOK_SECRET } from "./fakes/constants.ts"
+import {
+	CLIENT_SECRET,
+	CLOUDFLARE_TOKEN,
+	CODE,
+	TYPED_IN_WRANGLER,
+	WEBHOOK_SECRET,
+} from "./fakes/constants.ts"
 import { fakeWorld } from "./fakes/fake-world.ts"
 import { readConfig } from "./read-config.ts"
 import { setUp } from "./set-up.ts"
@@ -112,6 +118,30 @@ describe("self-host", () => {
 		expect(world.opened).toStrictEqual([])
 		expect(world.builds).toBe(1)
 		expect(world.conversions).toBe(1)
+	})
+
+	it("keeps the manifest code in the mode 600 file before the exchange, and finishes the App with it on the next run", async () => {
+		const { world, deps } = await fakeWorld()
+		const path = join(world.dir, "deploy/hl.secrets.json")
+
+		world.conversionDown = true
+		await expect(setUp(deps)).rejects.toThrow("fetch failed")
+
+		expect((await readSecretsFile(world.dir)).manifestCode).toStrictEqual({
+			code: CODE,
+			receivedAt: expect.any(Number),
+		})
+		expect((await stat(path)).mode & 0o777).toBe(0o600)
+
+		world.conversionDown = false
+		await setUp(deps)
+
+		const secrets = await readSecretsFile(world.dir)
+
+		expect(world.pages).toHaveLength(1)
+		expect(world.conversions).toBe(1)
+		expect(secrets.app).toMatchObject({ id: 42, slug: "hl-acme" })
+		expect(secrets).not.toHaveProperty("manifestCode")
 	})
 
 	it("prints no secret", async () => {

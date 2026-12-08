@@ -15,6 +15,8 @@ export const APP_NAME_MAX = 34
 
 export const STATE_BYTES = 16
 
+export const MANIFEST_CODE_TTL_MS = 60 * 60 * 1000
+
 export const TOKEN_KEY_BYTES = 48
 
 export const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/

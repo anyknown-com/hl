@@ -27,7 +27,11 @@ export const appSchema = z.object({
 	privateKey: z.string(),
 })
 
-export const secretsFileSchema = z.object({ app: appSchema.optional(), tokenKey: z.string().optional() })
+export const secretsFileSchema = z.object({
+	app: appSchema.optional(),
+	tokenKey: z.string().optional(),
+	manifestCode: z.object({ code: z.string(), receivedAt: z.number() }).optional(),
+})
 
 export const conversionSchema = z.object({
 	id: z.number(),

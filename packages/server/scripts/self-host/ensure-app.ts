@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { createApp } from "./create-app.ts"
 import { readSecrets } from "./read-secrets.ts"
+import { savedApp } from "./saved-app.ts"
 import type { App, Deps, Instance } from "./types.ts"
 import { writeSecrets } from "./write-secrets.ts"
 
@@ -12,9 +13,14 @@ export async function ensureApp(deps: Deps, instance: Instance): Promise<{ app: 
 
 	const { name, kind, config } = instance
 	const [owner] = config.vars.REPO.split("/")
-	const app = await createApp(deps, { worker: name, owner, kind, origin: config.vars.ORIGIN })
+	const target = { worker: name, owner, kind, origin: config.vars.ORIGIN }
 
-	await writeSecrets(path, { ...secrets, app })
+	const keep = (code: string) =>
+		writeSecrets(path, { ...secrets, manifestCode: { code, receivedAt: Date.now() } })
+
+	const app = (await savedApp(deps, secrets)) ?? (await createApp(deps, target, keep))
+
+	await writeSecrets(path, { ...secrets, manifestCode: undefined, app })
 	deps.print(
 		`Created the GitHub App ${app.slug}. Its keys are in ${instance.files.secrets}: only you can read it.`,
 	)

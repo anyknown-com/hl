@@ -9,11 +9,18 @@ export async function receiveCode(state: string, page: (redirectUrl: string) => 
 	server.listen(0, "127.0.0.1")
 	await once(server, "listening")
 
-	const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	const host = `127.0.0.1:${(server.address() as AddressInfo).port}`
+	const origin = `http://${host}`
 	const body = await page(`${origin}/callback`)
 
 	const received = new Promise<string>((resolve) => {
 		server.on("request", (request, response) => {
+			if (request.headers.host !== host) {
+				response.writeHead(421).end()
+
+				return
+			}
+
 			const url = new URL(request.url ?? "/", origin)
 			const code = url.searchParams.get("code")
 
