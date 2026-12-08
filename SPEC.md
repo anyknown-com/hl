@@ -45,7 +45,7 @@ All files for one target live under `<base>/<project>/<target>/`.
 ```
 
 - `version` is an integer that grows by one at each publish.
-- `published` is an ISO 8601 UTC time.
+- `published` is the ISO 8601 UTC time when this version was first published.
 - `locales` maps each locale to the hash of its bundle.
 
 ### Publish
@@ -60,6 +60,7 @@ All files for one target live under `<base>/<project>/<target>/`.
 ### Rollback
 
 - Rollback rewrites `manifest.json` to an earlier entry of `versions.json`.
+- Rollback keeps the `published` time of that earlier version.
 - Rollback deletes no bundle.
 
 ## Catalogs
@@ -67,7 +68,9 @@ All files for one target live under `<base>/<project>/<target>/`.
 - A catalog file is `<dir>/<locale>/<namespace>.json`.
 - Keys are flat within a namespace.
 - The full key is `<namespace>.<key>`.
+- A key can contain `/`.
 - An optional `<dir>/_meta/<namespace>.json` holds descriptions for translators.
+- The `_meta` file can mark a key prefix as a map. See "Map accessors".
 
 ## Config: `hl.config.json`
 
@@ -111,6 +114,8 @@ Rules:
 
 ## Lookup
 
+`hl build` records `builtAt`, the time of the build, with the bundled catalog.
+
 The client looks up a key in this order:
 
 1. remote messages for the current locale;
@@ -118,6 +123,12 @@ The client looks up a key in this order:
 3. bundled messages for each locale of the fallback chain;
 4. bundled messages for the source locale;
 5. the key itself.
+
+Remote freshness:
+
+- The client uses a remote bundle only if its version was first published at or after the bundled `builtAt`.
+- The client compares the manifest `published` time with `builtAt`.
+- So an old publish or a rollback never replaces text that a newer app build ships.
 
 Argument compatibility:
 
@@ -139,6 +150,25 @@ Old app builds would show the new meaning in the old place.
   - Messages are never written into Swift source as literals.
 - Plural arguments are numbers.
 - Other arguments are strings.
+
+### Parts
+
+- Both runtimes have `formatToParts`.
+- It returns a list of literal parts and argument parts, in the order of the translation.
+- Each accessor for a message with arguments also has a parts form.
+  - TypeScript: `m.thread.day.parts({ weekday, date })`.
+  - Swift: `L.Thread.dayParts(weekday:date:)`.
+- The UI can then style an argument wherever the translation puts it.
+
+### Map accessors
+
+- A map is a key prefix that `_meta` marks as a map.
+- Use a map for text that the app looks up by a data key, for example a status code.
+- The accessor is `get(id)`.
+- `get(id)` returns the text of `<prefix>/<id>`, or nothing when that key does not exist.
+
+### Locale changes
+
 - Accessors read the current locale.
   - On the web, a React hook draws the UI again when the locale changes.
   - In Swift, an Observation store draws the UI again when the locale changes.
@@ -178,7 +208,22 @@ Old app builds would show the new meaning in the old place.
 
 ## Hosting
 
-- Any static host that sets the headers above works.
-- Allow CORS `GET` from `*`.
-- On Cloudflare, JSON is not cached by default. Add a Cache Rule that makes the host eligible for cache and respects the origin cache headers.
 - The default host in the examples is `https://hl.anyknown.com`.
+- Any static host that sets the headers above works.
+- CORS:
+  - Allow `GET` and `HEAD` from `*`.
+  - Allow the request header `If-None-Match`.
+  - Expose the response header `ETag`.
+
+### Cloudflare R2 with a custom domain
+
+- Set the bucket CORS policy as above.
+- The edge cache does not vary by `Origin`.
+  - A copy cached from a request without `Origin` has no CORS headers.
+  - A browser that then gets this copy blocks the response.
+- So add a Transform Rule on the host that always sets these response headers:
+  - `Access-Control-Allow-Origin: *`
+  - `Access-Control-Expose-Headers: ETag`
+- JSON is not in Cloudflare's default cached extensions.
+  - Add a Cache Rule on the host that makes responses eligible for cache.
+  - The rule must respect the origin cache headers.
