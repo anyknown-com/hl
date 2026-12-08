@@ -8,8 +8,8 @@ import { uploadBundle } from "../store/upload-bundle"
 import type { CliOptions } from "../types"
 
 export async function publish(options: CliOptions): Promise<void> {
-	const { target, store } = targetStore(options)
-	const built = readJson(join(target.out, "build.json"), buildSchema)
+	const { out, store } = targetStore(options)
+	const built = readJson(join(out, "build.json"), buildSchema)
 	const current = manifestSchema.optional().parse(await store.read(MANIFEST))
 
 	if (current?.builtAt === built.builtAt && isDeepStrictEqual(current.locales, built.locales)) {
@@ -19,7 +19,7 @@ export async function publish(options: CliOptions): Promise<void> {
 	}
 
 	const keys = Object.entries(built.locales).map(([locale, hash]) => `v/${hash}/${locale}.json`)
-	const uploaded = await Promise.all(keys.map((key) => uploadBundle(store, target.out, key)))
+	const uploaded = await Promise.all(keys.map((key) => uploadBundle(store, out, key)))
 	const versions = versionsSchema.parse((await store.read(VERSIONS)) ?? [])
 	const version = (versions.at(-1)?.version ?? 0) + 1
 	const manifest = { version, published: new Date().toISOString(), ...built }

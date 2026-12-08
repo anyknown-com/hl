@@ -35,8 +35,8 @@ const bucket = async (request: Request) => {
 const config = () => join(dir, "hl.config.json")
 const remote = (key: string) => JSON.parse(objects.get(key)!.body)
 
-const buildFixture = (builtAt: string) => {
-	build({ config: config(), builtAt })
+const buildFixture = async (builtAt: string) => {
+	await build({ config: config(), builtAt })
 	puts = []
 }
 
@@ -66,7 +66,7 @@ afterEach(() => {
 
 describe("hl publish", () => {
 	it("uploads bundles, then versions.json, then manifest.json, and skips an unchanged build", async () => {
-		buildFixture("2026-12-01T00:00:00Z")
+		await buildFixture("2026-12-01T00:00:00Z")
 		await publish({ config: config(), target: "web" })
 
 		const built = JSON.parse(readFileSync(join(dir, "dist/web/build.json"), "utf8"))
@@ -102,12 +102,12 @@ describe("hl publish", () => {
 
 describe("hl rollback", () => {
 	it("writes the manifest of an earlier version", async () => {
-		buildFixture("2026-12-01T00:00:00Z")
+		await buildFixture("2026-12-01T00:00:00Z")
 		await publish({ config: config(), target: "web" })
 
 		const first = remote("manifest.json")
 
-		buildFixture("2026-12-02T00:00:00Z")
+		await buildFixture("2026-12-02T00:00:00Z")
 		await publish({ config: config(), target: "web" })
 
 		expect(remote("manifest.json").version).toBe(2)

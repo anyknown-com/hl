@@ -1,8 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod"
-import { DEFAULT_MODEL, EFFORT, FALLBACK_BETA, MAX_TOKENS, SYSTEM_PROMPT } from "./constants"
-import { translationSchema } from "./schemas"
-import type { ModelClient } from "./types"
+import {
+	DEFAULT_MODEL,
+	EFFORT,
+	FALLBACK_BETA,
+	MAX_TOKENS,
+	SYSTEM_PROMPT,
+} from "../../core/translate/constants"
+import { translationSchema } from "../../core/translate/schemas"
+import type { ModelClient } from "../../core/translate/types"
 
 export function claudeClient(model: string): ModelClient {
 	const client = new Anthropic()

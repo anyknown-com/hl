@@ -12,6 +12,7 @@ Apps read it with the TypeScript or the Swift client.
 - npm: `@anyknown/hl`.
   - `.` is the browser and server client.
   - `./react` holds the React bindings.
+  - `./core` holds check, build and translate as functions over files in memory. It imports no Node module and no Claude SDK, so a Cloudflare Worker can run it.
   - The `hl` binary is the CLI.
   - CLI-only dependencies stay out of the `.` entry.
 - SwiftPM: the package `HL` at the repository root, with the product and module `HL`.
@@ -104,7 +105,15 @@ All files for one target live under `<base>/<project>/<target>/`.
 ```
 
 - Each term maps a locale to the required translation of the term.
-- So `_meta/glossary.json` is not the data of a namespace `glossary`.
+- An optional `<catalog>/_meta/style.json` holds a style note for each locale, for `hl translate`:
+
+```json
+{
+  "ko": "Use 해요체."
+}
+```
+
+- So `_meta/glossary.json` and `_meta/style.json` are not the data of the namespaces `glossary` and `style`.
 
 ## Config: `hl.config.json`
 
@@ -341,7 +350,7 @@ Options:
 - `--config <file>`: the config file. The default is `hl.config.json`.
 - `--built-at <time>`: `build` only. Overrides `builtAt`.
 - `--locale <locale>`: `translate` only. Translates only this locale. Repeat it for more locales.
-- `--model <id>`: `translate` only. The Claude model. The default is `claude-opus-5-5`.
+- `--model <id>`: `translate` only. The Claude model. The default is `claude-sonnet-5-5`.
 - `--target <name>`: `publish` and `rollback`. The target.
 - `--to <version>`: `rollback` only. The version to roll back to.
 
@@ -379,7 +388,8 @@ For each target, `hl build` writes to `<out>`:
   - the target locale and its CLDR plural categories;
   - each human-written version of each message;
   - the `descriptions` from `_meta`;
-  - the glossary terms for the target locale.
+  - the glossary terms for the target locale;
+  - the style note for the target locale, when `_meta/style.json` has one. Claude follows it.
 - Claude translates from `en` when there is one, otherwise from the source locale.
 - Each returned message must parse, and its argument names must equal, as a set, those of the source message.
   - It retries the keys that fail once.

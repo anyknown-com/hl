@@ -7,10 +7,11 @@ import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterEach, describe, expect, it } from "vitest"
+import { checkProject } from "../core/check/check-project"
+import { problemLine } from "../core/check/problem-line"
 import { build } from "./commands/build"
-import { checkCatalog } from "./check/check-catalog"
 import { loadConfig } from "./project/load-config"
-import { readCatalog } from "./project/read-catalog"
+import { readProject } from "./project/read-project"
 
 const fixture = fileURLToPath(new URL("../../test-fixtures/app", import.meta.url))
 const hlIndex = fileURLToPath(new URL("../index.ts", import.meta.url))
@@ -35,9 +36,9 @@ const editJson = (file: string, edit: (json: Record<string, unknown>) => void) =
 }
 
 const problems = (dir: string) => {
-	const config = loadConfig(join(dir, "hl.config.json"))
+	const { root, config } = loadConfig(join(dir, "hl.config.json"))
 
-	return checkCatalog(config, readCatalog(config))
+	return checkProject({ config, files: readProject(root, config) }).map(problemLine)
 }
 
 const readTree = (dir: string): Record<string, string> =>
@@ -59,7 +60,6 @@ describe("hl check", () => {
 
 	it("reports each class of problem", () => {
 		const dir = copyFixture()
-		const file = (path: string) => relative(process.cwd(), join(dir, "catalog", path))
 
 		editJson(join(dir, "catalog/en/root.json"), (json) => {
 			delete json.firstDay
@@ -75,19 +75,19 @@ describe("hl check", () => {
 		})
 
 		expect(problems(dir)).toEqual([
-			`${file("_meta/root.json")}:city: map prefix matches no key`,
-			`${file("en/root.json")}:days: syntax error: Expected "}" at position 6`,
-			`${file("en/root.json")}:extra: not in the source locale`,
-			`${file("en/root.json")}:firstDay: missing`,
-			`${file("en/root.json")}:greeting: arguments [who] differ from the source [name, period]`,
-			`${file("en/root.json")}:zone/Europe/Paris: missing`,
-			`${file("zh-Hant/root.json")}:zone/Europe/Paris: a map entry cannot take arguments`,
+			`catalog/_meta/root.json:city: map prefix matches no key`,
+			`catalog/en/root.json:days: syntax error: Expected "}" at position 6`,
+			`catalog/en/root.json:extra: not in the source locale`,
+			`catalog/en/root.json:firstDay: missing`,
+			`catalog/en/root.json:greeting: arguments [who] differ from the source [name, period]`,
+			`catalog/en/root.json:zone/Europe/Paris: missing`,
+			`catalog/zh-Hant/root.json:zone/Europe/Paris: a map entry cannot take arguments`,
 		])
 	})
 })
 
 describe("hl build", () => {
-	it("writes the same bytes twice, stamped with the catalog commit time", () => {
+	it("writes the same bytes twice, stamped with the catalog commit time", async () => {
 		const dir = copyFixture()
 		const config = join(dir, "hl.config.json")
 		const env = { ...process.env, GIT_COMMITTER_DATE: "2026-12-01T08:00:00+08:00" }
@@ -102,11 +102,11 @@ describe("hl build", () => {
 		git("init")
 		git("add", "-A")
 		git("commit", "-m", "catalog")
-		build({ config })
+		await build({ config })
 
 		const first = readTree(join(dir, "dist"))
 
-		build({ config })
+		await build({ config })
 
 		const web = JSON.parse(first["web/build.json"]!)
 		const en = first["web/bundled/en.json"]!
@@ -121,11 +121,11 @@ describe("hl build", () => {
 		])
 	})
 
-	it("stamps the build time when no commit touches the catalog", () => {
+	it("stamps the build time when no commit touches the catalog", async () => {
 		const dir = copyFixture()
 		const before = Date.now()
 
-		build({ config: join(dir, "hl.config.json") })
+		await build({ config: join(dir, "hl.config.json") })
 
 		const web = JSON.parse(readFileSync(join(dir, "dist/web/build.json"), "utf8"))
 
@@ -134,10 +134,10 @@ describe("hl build", () => {
 })
 
 describe("TypeScript accessors", () => {
-	it("typecheck against the real Hl type", () => {
+	it("typecheck against the real Hl type", async () => {
 		const dir = copyFixture()
 
-		build({ config: join(dir, "hl.config.json"), builtAt: "2026-12-01T00:00:00Z" })
+		await build({ config: join(dir, "hl.config.json"), builtAt: "2026-12-01T00:00:00Z" })
 		writeFileSync(
 			join(dir, "tsconfig.json"),
 			JSON.stringify({
@@ -170,7 +170,7 @@ describe("Swift accessors", () => {
 	it("match the files that the Swift accessor tests compile", async () => {
 		const dir = copyFixture()
 
-		build({ config: join(dir, "hl.config.json"), builtAt: "2026-12-01T00:00:00Z" })
+		await build({ config: join(dir, "hl.config.json"), builtAt: "2026-12-01T00:00:00Z" })
 
 		const snapshots = ["L", "bundled"].flatMap((folder) =>
 			Object.entries(readTree(join(dir, "dist/apple", folder))).map(([name, content]) =>

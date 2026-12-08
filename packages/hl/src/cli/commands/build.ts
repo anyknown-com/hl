@@ -1,15 +1,17 @@
+import { join } from "node:path"
+import { buildProject } from "../../core/build/build-project"
 import { catalogBuiltAt } from "../build/catalog-built-at"
-import { writeTarget } from "../build/write-target"
-import { checkedProject } from "../project/checked-project"
-import { builtAtSchema } from "../schemas"
+import { loadConfig } from "../project/load-config"
+import { readProject } from "../project/read-project"
+import { reportProblems } from "../project/report-problems"
+import { writeFiles } from "../project/write-files"
 import type { CliOptions } from "../types"
 
-export function build(options: CliOptions): void {
-	const project = checkedProject(options.config)
+export async function build(options: CliOptions): Promise<void> {
+	const { root, config } = loadConfig(options.config)
+	const builtAt = options.builtAt ?? catalogBuiltAt(join(root, config.catalog))
+	const { files, owned, problems } = await buildProject({ config, files: readProject(root, config), builtAt })
 
-	if (project === undefined) return
-
-	const builtAt = builtAtSchema.parse(options.builtAt ?? catalogBuiltAt(project.config.catalog))
-
-	for (const target of Object.values(project.config.targets)) writeTarget(project, target, builtAt)
+	reportProblems(root, problems)
+	writeFiles(root, files, owned)
 }

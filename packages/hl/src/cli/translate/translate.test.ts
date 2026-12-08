@@ -4,11 +4,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { checkCatalog } from "../check/check-catalog"
+import { checkProject } from "../../core/check/check-project"
+import type { Batch, ModelClient } from "../../core/translate/types"
+import { translate } from "../commands/translate"
 import { loadConfig } from "../project/load-config"
-import { readCatalog } from "../project/read-catalog"
-import { translateProject } from "./translate-project"
-import type { Batch, ModelClient } from "./types"
+import { readProject } from "../project/read-project"
 
 const fixture = fileURLToPath(new URL("../../../test-fixtures/app", import.meta.url))
 const copies: string[] = []
@@ -37,9 +37,9 @@ const copyFixture = () => {
 }
 
 const problems = (dir: string) => {
-	const config = loadConfig(join(dir, "hl.config.json"))
+	const { root, config } = loadConfig(join(dir, "hl.config.json"))
 
-	return checkCatalog(config, readCatalog(config))
+	return checkProject({ config, files: readProject(root, config) })
 }
 
 const echo = async (batch: Batch) => ({
@@ -68,7 +68,7 @@ describe("hl translate", () => {
 		const ask = vi.fn<ModelClient>(echo)
 
 		writeJson(join(dir, "catalog/_meta/glossary.json"), { Approvals: { ja: "承認" } })
-		await translateProject(join(dir, "hl.config.json"), [], ask)
+		await translate({ config: join(dir, "hl.config.json") }, ask)
 
 		const ruRoot = batches(ask).find((batch) => batch.targetLocale === "ru" && batch.namespace === "root")!
 
@@ -91,6 +91,19 @@ describe("hl translate", () => {
 		])
 	})
 
+	it("sends the style note of a locale only with the requests for that locale", async () => {
+		const dir = copyFixture()
+		const ask = vi.fn<ModelClient>(echo)
+
+		writeJson(join(dir, "catalog/_meta/style.json"), { ja: "Use the polite form." })
+		await translate({ config: join(dir, "hl.config.json") }, ask)
+
+		const styles = new Set(batches(ask).map((batch) => `${batch.targetLocale}: ${batch.style}`))
+
+		expect(styles).toEqual(new Set(["ja: Use the polite form.", "ru: undefined"]))
+		expect(problems(dir)).toEqual([])
+	})
+
 	it("retries a message with a wrong placeholder once, then leaves it out", async () => {
 		const dir = copyFixture()
 
@@ -100,7 +113,7 @@ describe("hl translate", () => {
 			),
 		}))
 
-		await translateProject(join(dir, "hl.config.json"), ["ja"], ask)
+		await translate({ config: join(dir, "hl.config.json"), locales: ["ja"] }, ask)
 
 		expect(ask).toHaveBeenCalledTimes(3)
 		expect(batches(ask)[2]!.messages).toEqual([
@@ -122,12 +135,12 @@ describe("hl translate", () => {
 		const config = join(dir, "hl.config.json")
 		const ask = vi.fn<ModelClient>(echo)
 
-		await translateProject(config, [], echo)
+		await translate({ config }, echo)
 		editJson(join(dir, "catalog/en/root.json"), (json) => {
 			json.firstDay = "Day one"
 		})
-		await translateProject(config, [], ask)
-		await translateProject(config, [], ask)
+		await translate({ config }, ask)
+		await translate({ config }, ask)
 
 		expect(batches(ask).map((batch) => [batch.targetLocale, batch.messages.map(({ key }) => key)])).toEqual([
 			["ja", ["firstDay"]],
