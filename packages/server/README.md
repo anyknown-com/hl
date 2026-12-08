@@ -6,7 +6,7 @@ A Cloudflare Worker that lets people and agents edit an hl catalog in a GitHub r
 - Agents read and edit messages over MCP at `/mcp`.
 - Each edit is one commit by the person who made it. With an Anthropic API key, the server translates the changed keys with Claude and commits them with `hl.lock.json` and the generated files.
 - The MCP tool `publish` uploads the committed bundles of one target to the public bucket.
-- A bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author.
+- With an Anthropic API key, a bulk run translates every missing and stale message of the chosen locales and namespaces, then commits once. More than 20 requests go as one Message Batch, at half price. The Durable Object polls it with an alarm, and the App's installation token commits the result, with the person who started the run as the author.
 - Each Claude call is a job: a save or a bulk run, with its requests, token usage, cost and a log. Read them in the studio at `/studio/jobs`, or with the MCP tool `jobs`.
 
 ## Self-hosting
@@ -265,6 +265,7 @@ Without it, translation is off:
 - A save commits the human-written messages and the generated files.
 - In the other locales, a changed key keeps its old message, and a new key gets the human-written message. Their lock entries stay as they were, so these messages are stale.
 - The studio and the MCP instructions say that translation is off.
+- Bulk runs are off: MCP does not offer `translate`, and `POST /api/jobs` answers 422.
 - To translate them later, run `hl translate` in the repository and push. Or set `ANTHROPIC_API_KEY`: from then on, a save of a key also translates its stale locales.
 
 ## Our instance

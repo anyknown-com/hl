@@ -475,7 +475,7 @@ For each target, `hl build` writes to `<out>`:
   - `TOKEN_KEY` and `GITHUB_WEBHOOK_SECRET` have at least 32 characters, for example from `openssl rand -hex 32`.
   - `GITHUB_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` are set.
   - If one of these is missing or too short, the server answers 500 to every request except the bundle reads, and logs its name.
-  - `ANTHROPIC_API_KEY` is optional. Without it, a save translates nothing: in the locales that are not in `human`, a changed key keeps its message and a new key gets the human-written message, and their lock entries stay as they were, so these messages are stale. The studio and the MCP instructions say that translation is off.
+  - `ANTHROPIC_API_KEY` is optional. Without it, a save translates nothing: in the locales that are not in `human`, a changed key keeps its message and a new key gets the human-written message, and their lock entries stay as they were, so these messages are stale. The studio and the MCP instructions say that translation is off, and the server refuses bulk runs.
 - The rate-limit binding `ANONYMOUS_LIMIT` allows each IP 20 requests a minute to `/studio/login`, `/oauth/authorize` and `/oauth/register`.
 - Plain HTTP gets a 301 to HTTPS before anything else runs.
 - Every answer has `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.

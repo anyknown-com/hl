@@ -2,10 +2,14 @@ import { planTranslation } from "@anyknown/hl/core"
 import { appToken } from "../github"
 import type { Env } from "../types"
 import { readBase } from "../write/read-base"
+import { BULK_TRANSLATION_OFF } from "../write/constants"
 import { readProject } from "../write/read-project"
+import { translates } from "../write/translates"
 import type { JobRequest, Planned } from "./types"
 
 export async function planJob(env: Env, { locales, namespaces }: JobRequest): Promise<Planned> {
+	if (!translates(env)) return { status: "invalid", error: BULK_TRANSLATION_OFF }
+
 	const token = await appToken(env)
 	const base = await readBase(env, token)
 	const { config } = base

@@ -234,9 +234,10 @@ describe("writes without an Anthropic key", () => {
 		env.ANTHROPIC_API_KEY = key
 	})
 
-	it("commits the human text, leaves the other locales stale and says translation is off", async () => {
+	it("commits the human text, leaves the other locales stale, refuses a bulk run and says translation is off", async () => {
 		const messages = { "app.title": { en: "Mailbox" }, "app.fresh": { en: "New" } }
 		const response = await post("/api/set", { messages })
+		const bulk = await post("/api/jobs/preview", { locales: ["de"] })
 		const studio = await call("/studio", { headers: { cookie } })
 
 		expect(response).toMatchObject({ status: 200, body: { commit: github.commit, translated: {} } })
@@ -246,6 +247,10 @@ describe("writes without an Anthropic key", () => {
 		expect(github.files.get("hl.lock.json")).toBe(writeFiles["hl.lock.json"])
 		expect(await entry("title")).toMatchObject({ entry: { stale: ["de"], missing: [] } })
 		expect(await entry("fresh")).toMatchObject({ entry: { stale: ["de"], missing: [] } })
+		expect(bulk).toMatchObject({
+			status: 422,
+			body: { error: expect.stringContaining("Translation is off") },
+		})
 		expect(studio.status).toBe(200)
 		expect(await studio.text()).toContain('data-translates="false"')
 	})

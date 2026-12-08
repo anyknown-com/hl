@@ -49,6 +49,8 @@ export function registerWriteTools(server: McpServer, env: Env, repo: string, to
 		() => publishTool(env, token),
 	)
 
+	if (!translates(env)) return
+
 	server.registerTool(
 		"translate",
 		{
