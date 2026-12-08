@@ -415,6 +415,7 @@ For each target, `hl build` writes to `<out>`:
 
 - `hl publish --target <name>` uploads `<out>` of that target to `<bucket>/<project>/<target>/`, in the publish order above.
   - It skips a bundle that is already in the bucket.
+  - Before it uploads anything, it checks that the bytes of each bundle hash to the `<hash>` in its path.
   - Every file has `Content-Type: application/json`.
   - It uploads nothing when a locale in `build.json` has a character other than letters, digits, `-` and `_`, when a hash is not 16 lowercase hex characters, or when a bundle is not JSON with `builtAt` and `messages`.
   - When the current manifest has the same `builtAt` and `locales` as `build.json`, it uploads nothing.

@@ -9,7 +9,7 @@ import { logInToClient } from "./log-in-to-client"
 import { TestOAuthClient } from "./test-oauth-client"
 import { ORIGIN } from "./worker"
 import { workerFetch } from "./worker-fetch"
-import { writeFiles } from "./write-files"
+import { config, writeFiles } from "./write-files"
 
 let github: FakeGitHub
 
@@ -103,5 +103,26 @@ describe("MCP end to end", () => {
 		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check"])
 		await expect(set).rejects.toThrow("Tool set not found")
 		expect(github.writers).toEqual([])
+	})
+
+	it("publishes under the server's project and refuses a bundle whose bytes do not match its hash", async () => {
+		const client = await connect()
+
+		await callTool(client, "set", { messages: { "app.title": { en: "Mailbox" } } })
+
+		const bundle = `dist/v/${JSON.parse(github.files.get("dist/build.json")!).locales.de}/de.json`
+		const bytes = github.files.get(bundle)!
+		const forged = JSON.stringify({ ...JSON.parse(bytes), messages: { "app.title": "forged" } })
+
+		await github.push({ "hl.config.json": JSON.stringify({ ...config, project: "other" }), [bundle]: forged })
+
+		expect((await client.callTool({ name: "publish", arguments: {} })).isError).toBe(true)
+		expect((await env.PUBLIC_BUCKET.list()).objects).toEqual([])
+
+		await github.push({ [bundle]: bytes })
+
+		expect((await callTool(client, "publish")).body).toMatchObject({ status: "published", version: 1 })
+		expect((await env.PUBLIC_BUCKET.list({ prefix: "other/" })).objects).toEqual([])
+		expect(await bucketJson("manifest.json")).toMatchObject({ version: 1 })
 	})
 })

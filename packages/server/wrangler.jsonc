@@ -19,6 +19,7 @@
 		"REPO": "anyknown-com/loop",
 		"BRANCH": "main",
 		"CONFIG_PATH": "hl.config.json",
+		"PUBLISH_PROJECT": "loop",
 		"PUBLISH_TARGET": "apple",
 		"ALLOWED_LOGINS": [],
 		"GITHUB_APP_ID": "",

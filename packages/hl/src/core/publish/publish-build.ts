@@ -6,6 +6,7 @@ import {
 	VERSIONS_CACHE_CONTROL,
 } from "../constants"
 import { manifestSchema, versionsSchema } from "../schemas"
+import { shortHash } from "../short-hash"
 import type { Build, Published, Store } from "../types"
 import { isBundle } from "./is-bundle"
 
@@ -31,6 +32,11 @@ export async function publishBuild(
 	const broken = missing.find((_, index) => !isBundle(bodies[index]))
 
 	if (broken !== undefined) throw new Error(`${broken} is not an hl bundle. Run hl build again.`)
+
+	const hashes = await Promise.all(bodies.map(shortHash))
+	const forged = missing.find((key, index) => key.split("/")[1] !== hashes[index])
+
+	if (forged !== undefined) throw new Error(`${forged}: the bytes do not match the hash in the name`)
 
 	await Promise.all(missing.map((key, index) => store.write(key, bodies[index], BUNDLE_CACHE_CONTROL)))
 

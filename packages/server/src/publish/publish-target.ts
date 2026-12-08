@@ -33,7 +33,7 @@ export async function publishTarget(
 	const read = (keys: string[]) => readBlobs(env, token, keys.map(oid))
 
 	const [build] = await read(["build.json"])
-	const store = r2Store(env.PUBLIC_BUCKET, `${base.config.project}/${env.PUBLISH_TARGET}/`)
+	const store = r2Store(env.PUBLIC_BUCKET, `${env.PUBLISH_PROJECT}/${env.PUBLISH_TARGET}/`)
 	const published = await publishBuild(store, buildSchema.parse(JSON.parse(build)), read)
 
 	return { ...published, commit: base.commit }

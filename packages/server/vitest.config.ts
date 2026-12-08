@@ -13,6 +13,7 @@ export default defineConfig({
 			miniflare: {
 				bindings: {
 					ALLOWED_LOGINS: ["listed"],
+					PUBLISH_PROJECT: "app",
 					PUBLISH_TARGET: "web",
 					GITHUB_APP_ID: "1",
 					GITHUB_CLIENT_ID: "client-id",

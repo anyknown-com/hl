@@ -14,6 +14,7 @@ export type Env = {
 	REPO: string
 	BRANCH: string
 	CONFIG_PATH: string
+	PUBLISH_PROJECT: string
 	PUBLISH_TARGET: string
 	ALLOWED_LOGINS: string[]
 	GITHUB_APP_ID: string
