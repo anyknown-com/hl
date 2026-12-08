@@ -1,10 +1,12 @@
 import type { CatalogStatus } from "@anyknown/hl/core"
 import type { z } from "zod"
 import type { loginStateSchema, sessionSchema } from "./schemas"
+import type { RepoWriter } from "./write"
 
 export type Env = {
 	OAUTH_KV: KVNamespace
 	STUDIO_BUCKET: R2Bucket
+	REPO_WRITER: DurableObjectNamespace<RepoWriter>
 	ORIGIN: string
 	REPO: string
 	BRANCH: string
@@ -16,6 +18,7 @@ export type Env = {
 	GITHUB_APP_PRIVATE_KEY: string
 	GITHUB_WEBHOOK_SECRET: string
 	TOKEN_KEY: string
+	ANTHROPIC_API_KEY: string
 }
 
 export type Session = z.output<typeof sessionSchema>

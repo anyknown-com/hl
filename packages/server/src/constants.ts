@@ -35,3 +35,5 @@ export const BLOB_BATCH = 200
 export const SNAPSHOT_VERSION = 1
 
 export const HEAD_OBJECT = "heads"
+
+export const COMMIT_KEYS = 3

@@ -8,7 +8,8 @@ import { githubWebhook } from "./routes/github-webhook"
 import { listEntries } from "./routes/list-entries"
 import { logout } from "./routes/logout"
 import { me } from "./routes/me"
-import { setMessages } from "./routes/set-messages"
+import { postRemove } from "./routes/post-remove"
+import { postSet } from "./routes/post-set"
 import { studioLogin } from "./routes/studio-login"
 import { studioPage } from "./routes/studio-page"
 import type { AppEnv } from "./types"
@@ -27,6 +28,9 @@ app.get("/api/me", me)
 app.get("/api/entries", listEntries)
 app.get("/api/entries/:key{.+}", getEntry)
 app.post("/api/logout", logout)
-app.post("/api/set", setMessages)
+app.post("/api/set", postSet)
+app.post("/api/remove", postRemove)
+
+export { RepoWriter } from "./write"
 
 export default app

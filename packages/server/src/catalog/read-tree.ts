@@ -10,5 +10,5 @@ export async function readTree(
 	const response = await githubApi(token, `/repos/${env.REPO}/git/trees/${tree}?recursive=1`)
 	const { tree: entries } = await readJson(response, treeSchema)
 
-	return entries.filter((entry) => entry.type === "blob" && entry.path.endsWith(".json"))
+	return entries.filter((entry) => entry.type === "blob")
 }

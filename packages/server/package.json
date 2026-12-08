@@ -10,6 +10,7 @@
 		"test": "vitest run && vitest run --config studio/vitest.config.ts"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "1.17.0",
 		"@anyknown/hl": "workspace:*",
 		"@octokit/webhooks-methods": "6.0.0",
 		"hono": "4.13.23",

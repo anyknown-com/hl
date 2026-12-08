@@ -38,6 +38,6 @@ describe("write guard", () => {
 	it("lets a same-origin JSON write reach the route", async () => {
 		const response = await write({ origin: ORIGIN, "content-type": "application/json" })
 
-		expect(response.status).toBe(501)
+		expect(response.status).toBe(400)
 	})
 })

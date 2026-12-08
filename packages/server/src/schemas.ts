@@ -18,3 +18,9 @@ export const filterSchema = z.object({
 })
 
 export const pushSchema = z.object({ ref: z.string(), repository: z.object({ full_name: z.string() }) })
+
+export const setBodySchema = z.strictObject({
+	messages: z.record(z.string(), z.record(z.string(), z.string())),
+})
+
+export const removeBodySchema = z.strictObject({ keys: z.array(z.string()) })

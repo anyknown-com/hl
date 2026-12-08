@@ -1,0 +1,133 @@
+import { reset } from "cloudflare:test"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { FakeClaude } from "./fake-claude"
+import type { FakeGitHub } from "./fake-github"
+import { installFakes } from "./install-fakes"
+import { logIn } from "./log-in"
+import { sessionCookie } from "./session-cookie"
+import { call, ORIGIN } from "./worker"
+import { en, writeFiles } from "./write-files"
+
+let github: FakeGitHub
+let claude: FakeClaude
+let cookie: string
+
+beforeEach(async () => {
+	;({ github, claude } = installFakes())
+	github.members.add("ana")
+	github.members.add("bo")
+	await github.push(writeFiles)
+	cookie = sessionCookie(await logIn(github.person("ana", { push: true, pull: true })))
+})
+
+afterEach(async () => {
+	vi.restoreAllMocks()
+	await reset()
+})
+
+const post = async (path: string, body: object, as = cookie) => {
+	const headers = { cookie: as, origin: ORIGIN, "content-type": "application/json" }
+	const response = await call(path, { method: "POST", headers, body: JSON.stringify(body) })
+
+	return { status: response.status, body: await response.json() }
+}
+
+const setTitle = () => post("/api/set", { messages: { "app.title": { en: "Mailbox" } } })
+
+const read = (path: string) => JSON.parse(github.files.get(path)!)
+
+const problem = (file: string, key: string, issue: string) => ({
+	status: 422,
+	body: { problems: [{ file, key, issue }] },
+})
+
+describe("writes", () => {
+	it("commits the change, its translations, the lock and the outputs as one commit by the user", async () => {
+		const before = github.commit
+		const response = await setTitle()
+		const { parents, date } = github.git.commitOf(github.commit)!
+		const url = `https://github.com/anyknown-com/loop/commit/${github.commit}`
+
+		expect(response).toEqual({ status: 200, body: { commit: github.commit, url, translated: { de: 1 } } })
+		expect(parents).toEqual([before])
+		expect(github.writers).toEqual(["ana"])
+		expect(read("i18n/en/app.json").title).toBe("Mailbox")
+		expect(read("i18n/de/app.json")).toMatchObject({ title: "de: Mailbox", greet: "Hallo {name}" })
+		expect(Object.keys(read("hl.lock.json").de)).toEqual(["app.greet", "app.title", "app.zone/a"])
+		expect(date).toMatch(/T\d\d:\d\d:\d\dZ$/)
+		expect(read("dist/build.json").builtAt).toBe(new Date(date!).toISOString())
+		expect(github.files.has("dist/v/0000000000000000/en.json")).toBe(false)
+		expect(github.files.get("src/messages.gen.ts")).toContain("greet: message<{ name: string }>")
+	})
+
+	it("puts the same change on a new head without rebuilding when main moved outside the owned paths", async () => {
+		github.git.beforeRefUpdate.push(() => github.push({ "README.md": "moved" }))
+
+		expect((await setTitle()).status).toBe(200)
+		expect(claude.calls).toBe(1)
+		expect(github.files.get("README.md")).toBe("moved")
+		expect(read("i18n/de/app.json").title).toBe("de: Mailbox")
+	})
+
+	it("rebuilds on the new head when main moved inside the owned paths", async () => {
+		const greet = JSON.stringify({ ...en, greet: "Hi {name}" })
+
+		github.git.beforeRefUpdate.push(() => github.push({ "i18n/en/app.json": greet, "README.md": "moved" }))
+
+		expect((await setTitle()).status).toBe(200)
+		expect(claude.calls).toBe(2)
+		expect(github.files.get("README.md")).toBe("moved")
+		expect(read("dist/bundled/en.json").messages).toMatchObject({
+			"app.greet": "Hi {name}",
+			"app.title": "Mailbox",
+		})
+	})
+
+	it("answers 409 when main moves again before the retry lands", async () => {
+		const move = (text: string) => () => github.push({ "README.md": text })
+
+		github.git.beforeRefUpdate.push(move("one"), move("two"))
+
+		expect(await setTitle()).toEqual({ status: 409, body: { error: "conflict" } })
+		expect(github.files.get("README.md")).toBe("two")
+		expect(read("i18n/en/app.json").title).toBe("Inbox")
+	})
+
+	it("refuses a change to an accessor's arguments before it spends on translation", async () => {
+		const response = await post("/api/set", { messages: { "app.greet": { en: "Hello {who}" } } })
+		const issue = "changes the accessor from { name: string } to { who: string }"
+
+		expect(response).toEqual(problem("i18n/en/app.json", "greet", issue))
+		expect(claude.calls).toBe(0)
+		expect(github.writers).toEqual([])
+	})
+
+	it("refuses a message in a translated locale", async () => {
+		const response = await post("/api/set", { messages: { "app.title": { de: "Briefe" } } })
+
+		expect(response).toEqual(
+			problem("i18n/de/app.json", "title", "hl translates this locale; set a human-written one"),
+		)
+	})
+
+	it("refuses a write from a user who cannot push", async () => {
+		const reader = sessionCookie(await logIn(github.person("bo", { push: false, pull: true })))
+
+		expect((await post("/api/set", { messages: { "app.title": { en: "Mailbox" } } }, reader)).status).toBe(
+			403,
+		)
+		expect(github.writers).toEqual([])
+	})
+
+	it("removes a map entry with its translations, description and lock entry, and refuses a key with an accessor", async () => {
+		const issue = "code may call this key; only a map entry can be removed here"
+
+		expect((await post("/api/remove", { keys: ["app.zone/a"] })).status).toBe(200)
+		expect(read("i18n/de/app.json")).not.toHaveProperty("zone/a")
+		expect(read("i18n/_meta/app.json")).toEqual({ maps: ["zone"], descriptions: {} })
+		expect(Object.keys(read("hl.lock.json").de)).toEqual(["app.greet"])
+		expect(await post("/api/remove", { keys: ["app.title"] })).toEqual(
+			problem("i18n/en/app.json", "title", issue),
+		)
+	})
+})

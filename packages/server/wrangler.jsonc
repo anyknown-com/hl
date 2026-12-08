@@ -6,6 +6,8 @@
 	"workers_dev": false,
 	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
 	"r2_buckets": [{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" }],
+	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
 	"vars": {
 		"ORIGIN": "https://hl.anyknown.com",
 		"REPO": "anyknown-com/loop",

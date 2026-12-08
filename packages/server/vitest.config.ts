@@ -19,6 +19,7 @@ export default defineConfig({
 					GITHUB_APP_PRIVATE_KEY: privateKey,
 					GITHUB_WEBHOOK_SECRET: "webhook-secret",
 					TOKEN_KEY: "token-key",
+					ANTHROPIC_API_KEY: "anthropic-key",
 				},
 			},
 		}),

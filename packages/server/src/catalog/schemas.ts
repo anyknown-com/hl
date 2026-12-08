@@ -7,6 +7,7 @@ export const headSchema = z.object({
 		ref: z.object({
 			target: z.object({
 				oid: z.string(),
+				tree: oid,
 				file: z.object({ oid: z.string(), object: z.object({ text: z.string() }) }),
 			}),
 		}),

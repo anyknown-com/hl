@@ -1,29 +1,33 @@
-import { gitOid } from "./git-oid"
+import { FakeGit } from "./fake-git"
 
 type Permissions = { push: boolean; pull: boolean }
 
 type GraphqlBody = { query: string; variables: Record<string, string> }
 
-type TreeEntry = { path: string; type: string; sha: string }
-
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
 const REPO = "/repos/anyknown-com/loop"
 
-const pathOf = (expression: string) => expression.split(":")[1]
+const split = (expression: string) => expression.split(":") as [string, string]
 
 export class FakeGitHub {
 	members = new Set<string>()
 	permissions = new Map<string, Permissions>()
+	git = new FakeGit()
+	writers: string[] = []
 	blobQueries = 0
 	refreshes = 0
-	commit = ""
-	files = new Map<string, string>()
-	#oids = new Map<string, string>()
-	#trees = new Map<string, TreeEntry[]>()
 	#tokens = new Map<string, string>()
 	#refreshTokens = new Map<string, string>()
 	#issued = 0
+
+	get commit(): string {
+		return this.git.head
+	}
+
+	get files(): Map<string, string> {
+		return this.git.files()
+	}
 
 	person(login: string, permissions?: Permissions): string {
 		if (permissions !== undefined) this.permissions.set(login, permissions)
@@ -31,14 +35,8 @@ export class FakeGitHub {
 		return `code-${login}`
 	}
 
-	async push(files: Record<string, string>): Promise<void> {
-		this.files = new Map([...this.files, ...Object.entries(files)])
-
-		const texts = [...this.files.values()]
-		const oids = await Promise.all(texts.map(gitOid))
-
-		oids.forEach((oid, index) => this.#oids.set(oid, texts[index]))
-		this.commit = await gitOid(`commit ${this.#issued++} ${JSON.stringify([...this.files])}`)
+	push(files: Record<string, string>): Promise<void> {
+		return this.git.push(files)
 	}
 
 	fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -46,17 +44,40 @@ export class FakeGitHub {
 		const path = new URL(request.url).pathname
 		const login = this.#tokens.get(request.headers.get("authorization")?.replace("Bearer ", "") ?? "")
 		const member = path.match(/^\/orgs\/anyknown-com\/members\/(.+)$/)?.[1]
+		const git = path.startsWith(`${REPO}/git/`) ? path.slice(`${REPO}/git/`.length) : undefined
 
 		if (path === "/login/oauth/access_token") return this.#token(await request.formData())
 		if (path === "/graphql") return this.#graphql(await request.json<GraphqlBody>())
-		if (path === "/user") return login === undefined ? json({}, 401) : json({ login })
+		if (path === "/user") return login === undefined ? json({}, 401) : json({ login, id: 1, name: null })
 		if (path === `${REPO}/installation`) return json({ id: 7 })
 		if (path === "/app/installations/7/access_tokens") return this.#appToken()
 		if (member !== undefined) return new Response(null, { status: this.members.has(member) ? 204 : 404 })
-		if (path.startsWith(`${REPO}/git/trees/`)) return json({ tree: this.#trees.get(path.split("/").at(-1)!) })
+		if (git !== undefined) return this.#git(git, request, login)
 		if (path === REPO) return this.#repo(login)
 
 		return json({ message: `fake GitHub has no ${request.method} ${path}` }, 404)
+	}
+
+	async #git(path: string, request: Request, login: string | undefined): Promise<Response> {
+		if (path.startsWith("trees/")) return json({ tree: this.git.listing(path.slice("trees/".length)) })
+
+		const body = await request.json<never>()
+
+		if (path === "trees") {
+			const sha = await this.git.createTree(body)
+
+			return sha === undefined ? json({ message: "tree.sha is not a file" }, 422) : json({ sha }, 201)
+		}
+
+		if (path === "commits") {
+			this.writers.push(login ?? "")
+
+			return json({ sha: await this.git.createCommit(body) }, 201)
+		}
+
+		const moved = await this.git.updateRef((body as { sha: string }).sha)
+
+		return moved ? json({}) : json({ message: "Update is not a fast forward" }, 422)
 	}
 
 	#repo(login: string | undefined): Response {
@@ -93,58 +114,48 @@ export class FakeGitHub {
 
 	async #graphql({ query, variables }: GraphqlBody): Promise<Response> {
 		const name = query.match(/^query (\w+)/)?.[1]
+		const objects = Object.entries(variables).filter(([key]) => /^[bp]\d+$/.test(key))
 
 		if (name === "Head")
 			return json({ data: { repository: { ref: { target: await this.#head(variables.config) } } } })
 
 		if (name === "Paths") {
-			const repository = {
-				catalog: await this.#tree(pathOf(variables.catalog)),
-				lock: await this.#blob(pathOf(variables.lock)),
-			}
+			const [catalog, lock] = [variables.catalog, variables.lock].map(split)
 
-			return json({ data: { repository } })
+			return json({
+				data: {
+					repository: { catalog: await this.git.object(...catalog), lock: await this.git.object(...lock) },
+				},
+			})
 		}
 
-		const blobs = Object.entries(variables).filter(([key]) => /^b\d+$/.test(key))
+		if (name === "Oids") {
+			const found = await Promise.all(objects.map(([, expression]) => this.git.object(...split(expression))))
+
+			return json({
+				data: { repository: Object.fromEntries(objects.map(([key], index) => [key, found[index]])) },
+			})
+		}
 
 		this.blobQueries++
 
 		return json({
-			data: { repository: Object.fromEntries(blobs.map(([key, oid]) => [key, this.#blobText(oid)])) },
+			data: {
+				repository: Object.fromEntries(
+					objects.map(([key, oid]) => [key, { text: this.git.blob(oid), isTruncated: false }]),
+				),
+			},
 		})
 	}
 
-	#blobText(oid: string) {
-		return { text: this.#oids.get(oid), isTruncated: false }
-	}
-
 	async #head(config: string) {
-		const text = this.files.get(config)!
+		const { tree } = this.git.commitOf(this.commit)!
+		const file = await this.git.object(this.commit, config)
 
-		return { oid: this.commit, file: { oid: await gitOid(text), object: { text } } }
-	}
-
-	async #blob(path: string) {
-		const text = this.files.get(path)
-
-		return text === undefined ? null : { oid: await gitOid(text) }
-	}
-
-	async #tree(dir: string) {
-		const under = [...this.files].filter(([path]) => path.startsWith(`${dir}/`))
-		const shas = await Promise.all(under.map(([, text]) => gitOid(text)))
-
-		const tree = under.map(([path], index) => ({
-			path: path.slice(dir.length + 1),
-			type: "blob",
-			sha: shas[index],
-		}))
-
-		const oid = await gitOid(JSON.stringify(tree))
-
-		this.#trees.set(oid, tree)
-
-		return { oid }
+		return {
+			oid: this.commit,
+			tree: { oid: tree },
+			file: { ...file, object: { text: this.files.get(config) } },
+		}
 	}
 }

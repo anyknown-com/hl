@@ -4,6 +4,7 @@ export const HEAD_QUERY = `query Head($owner: String!, $name: String!, $ref: Str
 			target {
 				... on Commit {
 					oid
+					tree { oid }
 					file(path: $config) { oid object { ... on Blob { text } } }
 				}
 			}

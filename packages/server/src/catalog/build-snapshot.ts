@@ -6,7 +6,11 @@ import { readTree } from "./read-tree"
 export async function buildSnapshot(env: Env, token: string, head: Head): Promise<Snapshot> {
 	const config = configSchema.parse(JSON.parse(head.config))
 	const tree = await readTree(env, token, head.catalog)
-	const catalog = tree.map((entry) => [joinPath(config.catalog, entry.path), entry.sha] as const)
+
+	const catalog = tree
+		.filter((entry) => entry.path.endsWith(".json"))
+		.map((entry) => [joinPath(config.catalog, entry.path), entry.sha] as const)
+
 	const blobs = head.lock === null ? catalog : [...catalog, [LOCK_FILE, head.lock] as const]
 	const oids = blobs.map(([, oid]) => oid)
 	const texts = await readBlobs(env, token, oids)
