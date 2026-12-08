@@ -1,0 +1,38 @@
+// Our instance at hl.anyknown.com, in edge mode. Deploy it with `pnpm deploy:anyknown`.
+// Self-hosters start from ../wrangler.jsonc instead.
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "hl-server",
+	"main": "../src/index.ts",
+	"compatibility_date": "2026-11-28",
+	"workers_dev": false,
+	"routes": [
+		{ "pattern": "hl.anyknown.com/mcp*", "zone_name": "anyknown.com" },
+		{ "pattern": "hl.anyknown.com/studio*", "zone_name": "anyknown.com" },
+		{ "pattern": "hl.anyknown.com/api/*", "zone_name": "anyknown.com" },
+		{ "pattern": "hl.anyknown.com/oauth/*", "zone_name": "anyknown.com" },
+		{ "pattern": "hl.anyknown.com/.well-known/oauth-*", "zone_name": "anyknown.com" },
+	],
+	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "31a0bc62e57d4a2f95b9e0a2f789104b" }],
+	"r2_buckets": [
+		{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" },
+		{ "binding": "PUBLIC_BUCKET", "bucket_name": "anyknown-hl" },
+	],
+	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
+	"ratelimits": [
+		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
+	],
+	"vars": {
+		"BUNDLES": "edge",
+		"ORIGIN": "https://hl.anyknown.com",
+		"REPO": "anyknown-com/loop",
+		"BRANCH": "main",
+		"CONFIG_PATH": "hl.config.json",
+		"PUBLISH_PROJECT": "loop",
+		"PUBLISH_TARGET": "apple",
+		"ALLOWED_LOGINS": [],
+		"GITHUB_APP_ID": "6114586",
+		"GITHUB_CLIENT_ID": "Iv23lisMRGJXQrCQq7Z6",
+	},
+}

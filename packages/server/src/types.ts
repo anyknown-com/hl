@@ -10,6 +10,7 @@ export type Env = {
 	PUBLIC_BUCKET: R2Bucket
 	REPO_WRITER: DurableObjectNamespace<RepoWriter>
 	ANONYMOUS_LIMIT: RateLimit
+	BUNDLES: "worker" | "edge"
 	ORIGIN: string
 	REPO: string
 	BRANCH: string
@@ -23,7 +24,7 @@ export type Env = {
 	GITHUB_APP_PRIVATE_KEY: string
 	GITHUB_WEBHOOK_SECRET: string
 	TOKEN_KEY: string
-	ANTHROPIC_API_KEY: string
+	ANTHROPIC_API_KEY?: string
 	BATCH_THRESHOLD?: string
 	OAUTH_PROVIDER: OAuthHelpers
 }

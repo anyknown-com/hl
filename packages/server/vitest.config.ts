@@ -12,6 +12,8 @@ export default defineConfig({
 			wrangler: { configPath: "./wrangler.jsonc" },
 			miniflare: {
 				bindings: {
+					ORIGIN: "https://hl.anyknown.com",
+					REPO: "anyknown-com/loop",
 					ALLOWED_LOGINS: ["listed"],
 					PUBLISH_PROJECT: "app",
 					PUBLISH_TARGET: "web",

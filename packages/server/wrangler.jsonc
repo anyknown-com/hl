@@ -1,37 +1,39 @@
-// Our instance at hl.anyknown.com. To self-host, follow README.md in this folder:
-// it lists every id, bucket, route, rate-limit namespace and var to replace.
+// A self-hosted hl server on <name>.<subdomain>.workers.dev. README.md in this folder walks through it.
+// Replace every value in <angle brackets>. Keep the rest.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "hl-server",
+	// The Worker name. The server answers on https://<name>.<subdomain>.workers.dev.
+	"name": "hl",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-11-28",
-	"workers_dev": false,
-	"routes": [
-		{ "pattern": "hl.anyknown.com/mcp*", "zone_name": "anyknown.com" },
-		{ "pattern": "hl.anyknown.com/studio*", "zone_name": "anyknown.com" },
-		{ "pattern": "hl.anyknown.com/api/*", "zone_name": "anyknown.com" },
-		{ "pattern": "hl.anyknown.com/oauth/*", "zone_name": "anyknown.com" },
-		{ "pattern": "hl.anyknown.com/.well-known/oauth-*", "zone_name": "anyknown.com" },
-	],
-	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "31a0bc62e57d4a2f95b9e0a2f789104b" }],
-	"r2_buckets": [
-		{ "binding": "STUDIO_BUCKET", "bucket_name": "anyknown-hl-studio" },
-		{ "binding": "PUBLIC_BUCKET", "bucket_name": "anyknown-hl" },
-	],
+	"workers_dev": true,
+	// Caches the bundle answers in front of the Worker. Every other answer is no-store.
+	"cache": { "enabled": true },
+	// No ids: the first deploy creates <name>-oauth-kv, <name>-studio-bucket and <name>-public-bucket.
+	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	"r2_buckets": [{ "binding": "STUDIO_BUCKET" }, { "binding": "PUBLIC_BUCKET" }],
 	"durable_objects": { "bindings": [{ "name": "REPO_WRITER", "class_name": "RepoWriter" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RepoWriter"] }],
+	// namespace_id: any integer that no other rate limit in your Cloudflare account uses.
 	"ratelimits": [
-		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
+		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
 	],
 	"vars": {
-		"ORIGIN": "https://hl.anyknown.com",
-		"REPO": "anyknown-com/loop",
+		// worker: the Worker serves the bundles of PUBLIC_BUCKET. edge: an R2 custom domain serves them (README.md, "Edge mode").
+		"BUNDLES": "worker",
+		// The URL of the server, with no trailing slash.
+		"ORIGIN": "https://hl.<subdomain>.workers.dev",
+		// The GitHub repository that holds hl.config.json, and the branch that the server reads and commits to.
+		"REPO": "<owner>/<repo>",
 		"BRANCH": "main",
 		"CONFIG_PATH": "hl.config.json",
-		"PUBLISH_PROJECT": "loop",
-		"PUBLISH_TARGET": "apple",
+		// The project in hl.config.json, and the target that the MCP tool publish uploads.
+		"PUBLISH_PROJECT": "<project>",
+		"PUBLISH_TARGET": "<target>",
+		// GitHub logins that may log in. Members of the organization <owner> may log in anyway.
 		"ALLOWED_LOGINS": [],
-		"GITHUB_APP_ID": "6114586",
-		"GITHUB_CLIENT_ID": "Iv23lisMRGJXQrCQq7Z6",
+		// From the page of your GitHub App.
+		"GITHUB_APP_ID": "<app id>",
+		"GITHUB_CLIENT_ID": "<client id>",
 	},
 }

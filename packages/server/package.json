@@ -5,6 +5,7 @@
 	"scripts": {
 		"build": "node scripts/build-studio.ts",
 		"dev": "node scripts/build-studio.ts && wrangler dev",
+		"deploy:anyknown": "pnpm -w build && wrangler deploy -c deploy/anyknown.jsonc",
 		"preview": "node scripts/build-studio.ts && node scripts/studio-preview/main.ts",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p studio",
 		"test": "vitest run && vitest run --config studio/vitest.config.ts"

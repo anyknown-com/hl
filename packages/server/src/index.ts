@@ -1,6 +1,7 @@
 import { Hono } from "hono"
+import { bundleAnswer } from "./bundles"
 import { AUTHORIZE_PATH, CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
-import { anonymousLimit, harden, httpsOnly, misconfigured } from "./guard"
+import { anonymousLimit, harden, httpsOnly, misconfigured, secure } from "./guard"
 import { requireSession } from "./middleware/require-session"
 import { webhookBodyLimit } from "./middleware/webhook-body-limit"
 import { writeBodyLimit } from "./middleware/write-body-limit"
@@ -57,12 +58,19 @@ app.post("/api/jobs/:id/cancel", postJobCancel)
 
 export { RepoWriter } from "./write"
 
+const appAnswer = async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
+	misconfigured(env) ??
+	(await anonymousLimit(request, env)) ??
+	(await oauthProvider(env, app).fetch(request, env, ctx))
+
 export default {
-	fetch: async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
-		harden(
-			httpsOnly(request) ??
-				misconfigured(env) ??
-				(await anonymousLimit(request, env)) ??
-				(await oauthProvider(env, app).fetch(request, env, ctx)),
-		),
+	fetch: async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> => {
+		const redirect = httpsOnly(request)
+
+		if (redirect !== undefined) return harden(redirect)
+
+		const bundle = await bundleAnswer(request, env)
+
+		return bundle === undefined ? harden(await appAnswer(request, env, ctx)) : secure(bundle)
+	},
 }
