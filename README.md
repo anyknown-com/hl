@@ -164,11 +164,15 @@ Add the package:
 Add a target to `hl.config.json`, then run `npx hl build` again:
 
 ```json
-"apple": { "include": ["home"], "out": "hl/apple", "swift": "App/L", "bucket": "my-hl" }
+"apple": { "include": ["home"], "out": "hl/apple", "swift": "App/L", "swiftBundle": "main", "bucket": "my-hl" }
 ```
 
 - `App/L` gets the generated Swift files. Add them to your app target.
 - Add `hl/apple/bundled` to your app target as a folder reference, so the app bundle has a `bundled` folder.
+- `"swiftBundle": "main"` reads that folder from `Bundle.main`. In a SwiftPM target that copies `bundled` as a resource, leave it out: the default `module` reads `Bundle.module`.
+- `swiftBundledPath` is the path of the folder in the bundle resources. The default is `bundled`.
+- The accessors work without setup. Their first read loads the bundled text.
+- `fallback` in `hl.config.json` sets the locale for users whose languages the app does not have. The default is `source`.
 
 ```swift
 import HL
@@ -201,6 +205,7 @@ struct HelloApp: App {
 }
 ```
 
+- `configure` adds `baseURL`, so published text reaches the app. It takes over from the bundled-only setup, also after the first read.
 - `HLStore` is `Observable`. A view that reads a message draws again when the locale or the text changes.
 - `await HLStore.shared.setLocale("fr")` stores the choice. `setLocale(nil)` goes back to the system languages.
 - Each accessor with arguments has a parts form: `L.Home.greetingParts(name:)`.

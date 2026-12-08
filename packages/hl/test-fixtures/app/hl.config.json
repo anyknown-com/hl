@@ -1,6 +1,7 @@
 {
 	"project": "fixture",
 	"source": "zh-Hant",
+	"fallback": "en",
 	"locales": ["zh-Hant", "en"],
 	"human": ["zh-Hant", "en"],
 	"catalog": "catalog",

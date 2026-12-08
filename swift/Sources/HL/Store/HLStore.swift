@@ -8,13 +8,7 @@ public final class HLStore: Observable, @unchecked Sendable {
 
     private let registrar = ObservationRegistrar()
     private let lock = NSLock()
-    private var locales: [String] = []
-    private var sourceLocale = ""
-    private var fallbackLocale = ""
-    private var bundled: URL?
-    private var remote: Remote?
-    private var defaults = UserDefaults.standard
-    private var choiceKey = ""
+    private var configuration: Configuration?
     private var current = ""
     private var tables: [String: MessageTable] = [:]
     private var fresh: MessageTable?
@@ -47,26 +41,50 @@ public final class HLStore: Observable, @unchecked Sendable {
             )
         }
 
-        registrar.withMutation(of: self, keyPath: \.locale) {
-            lock.withLock {
-                self.locales = locales
-                self.sourceLocale = sourceLocale
-                self.fallbackLocale = fallbackLocale
-                self.bundled = bundled
-                self.remote = remote
-                self.defaults = defaults
-                self.choiceKey = "hl.\(project).locale"
-                self.tables = [:]
-                negotiateLocale()
-            }
-        }
+        install(
+            Configuration(
+                project: project,
+                locales: locales,
+                sourceLocale: sourceLocale,
+                fallbackLocale: fallbackLocale,
+                bundled: bundled,
+                remote: remote,
+                defaults: defaults
+            ),
+            replacing: true
+        )
+    }
+
+    public func configuredIfNeeded(
+        project: String,
+        locales: [String],
+        sourceLocale: String,
+        fallbackLocale: String,
+        bundled: URL?
+    ) -> HLStore {
+        install(
+            Configuration(
+                project: project,
+                locales: locales,
+                sourceLocale: sourceLocale,
+                fallbackLocale: fallbackLocale,
+                bundled: bundled,
+                remote: nil,
+                defaults: .standard
+            ),
+            replacing: false
+        )
+
+        return self
     }
 
     public func setLocale(_ locale: String?) async {
         registrar.withMutation(of: self, keyPath: \.locale) {
             lock.withLock {
-                defaults.set(locale, forKey: choiceKey)
-                negotiateLocale()
+                guard let configuration else { return }
+
+                configuration.defaults.set(locale, forKey: configuration.choiceKey)
+                negotiateLocale(configuration)
             }
         }
 
@@ -74,7 +92,7 @@ public final class HLStore: Observable, @unchecked Sendable {
     }
 
     public func refresh() async {
-        guard case let (remote, locale, builtAt)? = lock.withLock({ remote.map { ($0, current, table(current).builtAt) } }),
+        guard case let (remote, locale, builtAt)? = lock.withLock({ configuration?.remote.map { ($0, current, table(current).builtAt) } }),
               let update = await remote.update(locale, bundledAt: builtAt)
         else { return }
 
@@ -104,13 +122,29 @@ public final class HLStore: Observable, @unchecked Sendable {
         lookup(key) != nil
     }
 
+    private func install(_ configuration: Configuration, replacing: Bool) {
+        guard replacing || lock.withLock({ self.configuration == nil }) else { return }
+
+        registrar.withMutation(of: self, keyPath: \.locale) {
+            lock.withLock {
+                guard replacing || self.configuration == nil else { return }
+
+                self.configuration = configuration
+                tables = [:]
+                negotiateLocale(configuration)
+            }
+        }
+    }
+
     private func lookup(_ key: String) -> (Message, String)? {
         registrar.access(self, keyPath: \.locale)
         let wanted = Self.override
 
         return lock.withLock {
+            guard let configuration else { return nil }
+
             let locale = wanted ?? current
-            let shipped = [locale, fallbackLocale, sourceLocale].lazy
+            let shipped = [locale, configuration.fallbackLocale, configuration.sourceLocale].lazy
                 .compactMap { locale in self.table(locale).message(key).map { ($0, locale) } }
                 .first
 
@@ -122,11 +156,16 @@ public final class HLStore: Observable, @unchecked Sendable {
         }
     }
 
-    private func negotiateLocale() {
-        let chosen = defaults.string(forKey: choiceKey).map { [$0] } ?? []
-        current = negotiate(candidates: chosen + Locale.preferredLanguages, supported: locales, fallback: fallbackLocale)
+    private func negotiateLocale(_ configuration: Configuration) {
+        let chosen = configuration.defaults.string(forKey: configuration.choiceKey).map { [$0] } ?? []
 
-        let stored = remote?.stored(current)
+        current = negotiate(
+            candidates: chosen + Locale.preferredLanguages,
+            supported: configuration.locales,
+            fallback: configuration.fallbackLocale
+        )
+
+        let stored = configuration.remote?.stored(current)
         let builtAt = table(current).builtAt
         fresh = stored.flatMap {
             isNotOlder($0.bundle.builtAt, than: builtAt) ? MessageTable(locale: current, bundle: $0.bundle) : nil
@@ -136,7 +175,7 @@ public final class HLStore: Observable, @unchecked Sendable {
     private func table(_ locale: String) -> MessageTable {
         if let table = tables[locale] { return table }
 
-        let data = bundled.flatMap { try? Data(contentsOf: $0.appending(path: "\(locale).json")) }
+        let data = configuration?.bundled.flatMap { try? Data(contentsOf: $0.appending(path: "\(locale).json")) }
         let bundle = data.flatMap { try? JSONDecoder().decode(MessageBundle.self, from: $0) }
         let table = MessageTable(locale: locale, bundle: bundle ?? MessageBundle(builtAt: "", messages: [:]))
         tables[locale] = table

@@ -27,5 +27,5 @@ export function writeTarget({ config, catalog }: Project, target: Target, builtA
 
 	if (target.ts !== undefined) writeFile(target.ts, generateTs(leaves))
 
-	if (target.swift !== undefined) writeSwift(target.swift, generateSwift(leaves))
+	if (target.swift !== undefined) writeSwift(target.swift, generateSwift(leaves, config, target))
 }

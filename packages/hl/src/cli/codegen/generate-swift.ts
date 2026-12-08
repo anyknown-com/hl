@@ -1,10 +1,11 @@
 import { GENERATED_HEADER } from "../constants"
-import type { AccessorLeaf } from "../types"
+import type { AccessorLeaf, Config, Target } from "../types"
 import { accessorTree } from "./accessor-tree"
+import { renderSwiftStore } from "./render-swift-store"
 import { renderSwiftTree } from "./render-swift-tree"
 import { swiftLeaf } from "./swift-leaf"
 
-export function generateSwift(leaves: AccessorLeaf[]): [string, string][] {
+export function generateSwift(leaves: AccessorLeaf[], config: Config, target: Target): [string, string][] {
 	const files = [...accessorTree(leaves.map(swiftLeaf))].map(([name, node]): [string, string] => [
 		`${name}.swift`,
 		[
@@ -18,5 +19,16 @@ export function generateSwift(leaves: AccessorLeaf[]): [string, string][] {
 		].join("\n"),
 	])
 
-	return [["L.swift", `${GENERATED_HEADER}\npublic enum L {}\n`], ...files]
+	const root = [
+		GENERATED_HEADER,
+		"import Foundation",
+		"import HL",
+		"",
+		"public enum L {",
+		...renderSwiftStore(config, target),
+		"}",
+		"",
+	]
+
+	return [["L.swift", root.join("\n")], ...files]
 }

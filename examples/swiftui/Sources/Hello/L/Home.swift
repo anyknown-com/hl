@@ -4,17 +4,17 @@ import HL
 extension L {
     public enum Home {
         public static func greeting(name: String) -> String {
-            HLStore.shared.format("home.greeting", ["name": .string(name)])
+            L.store.format("home.greeting", ["name": .string(name)])
         }
         public static func greetingParts(name: String) -> [MessagePart] {
-            HLStore.shared.formatToParts("home.greeting", ["name": .string(name)])
+            L.store.formatToParts("home.greeting", ["name": .string(name)])
         }
         public static func inbox(count: Int) -> String {
-            HLStore.shared.format("home.inbox", ["count": .number(Double(count))])
+            L.store.format("home.inbox", ["count": .number(Double(count))])
         }
         public static func inboxParts(count: Int) -> [MessagePart] {
-            HLStore.shared.formatToParts("home.inbox", ["count": .number(Double(count))])
+            L.store.formatToParts("home.inbox", ["count": .number(Double(count))])
         }
-        public static var title: String { HLStore.shared.format("home.title") }
+        public static var title: String { L.store.format("home.title") }
     }
 }

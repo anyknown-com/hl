@@ -72,6 +72,14 @@ struct HLStoreTests {
         #expect(server.requests.map { $0.url?.path } == ["/demo/app/manifest.json"])
     }
 
+    @Test func configuredIfNeededKeepsAnEarlierConfigure() throws {
+        let store = try make(StubServer())
+
+        #expect(store.configuredIfNeeded(project: "demo", locales: ["en"], sourceLocale: "en", fallbackLocale: "en", bundled: nil) === store)
+        #expect(store.locale == "ja")
+        #expect(store.format("app.hi", sam) == "こんにちは Sam")
+    }
+
     @Test func notModifiedKeepsText() async throws {
         let server = StubServer([manifest("m1", "h1"), bundle(#""app.hi": "やあ {name}""#), .init(status: 304)])
         let store = try make(server)

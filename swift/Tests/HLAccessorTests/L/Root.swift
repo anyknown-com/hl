@@ -4,25 +4,25 @@ import HL
 extension L {
     public enum Root {
         public enum Settings {
-            public static var title: String { HLStore.shared.format("root.settings.title") }
+            public static var title: String { L.store.format("root.settings.title") }
         }
         public enum Zone {
             public static func get(_ id: String) -> String? {
-                HLStore.shared.has("root.zone/\(id)") ? HLStore.shared.format("root.zone/\(id)") : nil
+                L.store.has("root.zone/\(id)") ? L.store.format("root.zone/\(id)") : nil
             }
         }
         public static func days(count: Int) -> String {
-            HLStore.shared.format("root.days", ["count": .number(Double(count))])
+            L.store.format("root.days", ["count": .number(Double(count))])
         }
         public static func daysParts(count: Int) -> [MessagePart] {
-            HLStore.shared.formatToParts("root.days", ["count": .number(Double(count))])
+            L.store.formatToParts("root.days", ["count": .number(Double(count))])
         }
-        public static var firstDay: String { HLStore.shared.format("root.firstDay") }
+        public static var firstDay: String { L.store.format("root.firstDay") }
         public static func greeting(period: String, name: String) -> String {
-            HLStore.shared.format("root.greeting", ["period": .string(period), "name": .string(name)])
+            L.store.format("root.greeting", ["period": .string(period), "name": .string(name)])
         }
         public static func greetingParts(period: String, name: String) -> [MessagePart] {
-            HLStore.shared.formatToParts("root.greeting", ["period": .string(period), "name": .string(name)])
+            L.store.formatToParts("root.greeting", ["period": .string(period), "name": .string(name)])
         }
     }
 }

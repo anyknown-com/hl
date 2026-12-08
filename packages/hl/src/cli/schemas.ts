@@ -5,6 +5,8 @@ const targetSchema = z.strictObject({
 	out: z.string(),
 	ts: z.string().optional(),
 	swift: z.string().optional(),
+	swiftBundle: z.enum(["module", "main"]).default("module"),
+	swiftBundledPath: z.string().min(1).default("bundled"),
 	bucket: z.string().optional(),
 })
 
@@ -12,6 +14,7 @@ export const configSchema = z
 	.strictObject({
 		project: z.string(),
 		source: z.string(),
+		fallback: z.string().optional(),
 		locales: z.array(z.string()),
 		human: z.array(z.string()),
 		catalog: z.string(),
@@ -22,6 +25,11 @@ export const configSchema = z
 		(config) => config.human.every((locale) => config.locales.includes(locale)),
 		"human must be in locales",
 	)
+	.refine(
+		(config) => config.fallback === undefined || config.locales.includes(config.fallback),
+		"locales must include the fallback locale",
+	)
+	.transform((config) => ({ ...config, fallback: config.fallback ?? config.source }))
 
 export const messagesSchema = z.record(z.string(), z.string())
 
