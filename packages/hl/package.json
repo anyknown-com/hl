@@ -42,6 +42,10 @@
 		"./core": {
 			"types": "./dist/core.d.ts",
 			"default": "./dist/core.js"
+		},
+		"./claude": {
+			"types": "./dist/claude.d.ts",
+			"default": "./dist/claude.js"
 		}
 	},
 	"publishConfig": {

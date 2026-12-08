@@ -12,7 +12,8 @@ Apps read it with the TypeScript or the Swift client.
 - npm: `@anyknown/hl`.
   - `.` is the browser and server client.
   - `./react` holds the React bindings.
-  - `./core` holds check, build and translate as functions over files in memory. It imports no Node module and no Claude SDK, so a Cloudflare Worker can run it.
+  - `./core` holds check, build, translate and catalog edits (set and remove) as functions over files in memory. It imports no Node module and no Claude SDK, so a Cloudflare Worker can run it.
+  - `./claude` holds the Claude request that `hl translate` sends, for a caller of `./core` that brings its own Anthropic client.
   - The `hl` binary is the CLI.
   - CLI-only dependencies stay out of the `.` entry.
 - SwiftPM: the package `HL` at the repository root, with the product and module `HL`.

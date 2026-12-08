@@ -28,6 +28,8 @@ export type Output = { files: Map<string, string>; owned: string[] }
 
 export type BuildOutput = Output & { problems: Problem[] }
 
+export type EditOutput = { files: Map<string, string>; problems: Problem[] }
+
 export type ArgumentType = "number" | "string"
 
 export type AccessorLeaf = {

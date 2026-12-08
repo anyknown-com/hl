@@ -8,9 +8,9 @@ export function pendingBatches(run: TranslateRun, locale: string): Batch[] {
 	const { config, catalog, lock } = run
 	const target = catalog.messages.get(locale)!
 
-	const stale = [...catalog.messages.get(config.source)!.keys()].filter(
-		(key) => !target.has(key) || lock[locale]?.[key] !== run.hashes.get(key),
-	)
+	const asked = [...catalog.messages.get(config.source)!.keys()].filter((key) => run.keys?.has(key) ?? true)
+
+	const stale = asked.filter((key) => !target.has(key) || lock[locale]?.[key] !== run.hashes.get(key))
 
 	const namespaces = [...new Set(stale.map((key) => splitKey(key)[0]))]
 

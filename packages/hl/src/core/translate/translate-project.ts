@@ -24,6 +24,7 @@ export async function translateProject(input: TranslateInput): Promise<Translate
 		glossary: jsonFile(files, meta(GLOSSARY), glossarySchema) ?? {},
 		styles: jsonFile(files, meta(STYLE), styleSchema) ?? {},
 		hashes: await sourceHashes({ config, catalog }),
+		keys: input.keys === undefined ? undefined : new Set(input.keys),
 		written: new Map(),
 		onSave: input.onSave,
 	}

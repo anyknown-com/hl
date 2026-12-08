@@ -27,7 +27,7 @@ export function saveResult(run: TranslateRun, { batch, translated, failed }: Bat
 
 	for (const [path, text] of files) run.written.set(path, text)
 
-	run.onSave?.({ file: file[0], translated: translated.size, files })
+	run.onSave?.({ file: file[0], locale, translated: translated.size, files })
 
 	return problems
 }

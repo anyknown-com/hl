@@ -37,11 +37,12 @@ export type BatchResult = { batch: Batch; translated: Map<string, string>; faile
 
 export type Translated = { results: BatchResult[]; usage: Usage }
 
-export type SavedBatch = { file: string; translated: number; files: Map<string, string> }
+export type SavedBatch = { file: string; locale: string; translated: number; files: Map<string, string> }
 
 export type TranslateInput = ProjectInput & {
 	ask: ModelClient
 	locales?: string[]
+	keys?: string[]
 	onSave?: (saved: SavedBatch) => void
 }
 
@@ -52,6 +53,7 @@ export type TranslateRun = Project & {
 	glossary: Glossary
 	styles: Styles
 	hashes: Map<string, string>
+	keys?: Set<string>
 	written: Map<string, string>
 	onSave?: (saved: SavedBatch) => void
 }
