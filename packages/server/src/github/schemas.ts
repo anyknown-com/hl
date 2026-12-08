@@ -21,4 +21,5 @@ export const graphqlSchema = z.object({
 
 export const treeSchema = z.object({
 	tree: z.array(z.object({ path: z.string(), type: z.string(), sha: z.string() })),
+	truncated: z.boolean(),
 })

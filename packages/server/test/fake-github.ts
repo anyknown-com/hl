@@ -20,6 +20,7 @@ export class FakeGitHub {
 	blobQueries = 0
 	headQueries = 0
 	refreshes = 0
+	truncatedTrees = false
 	#tokens = new Map<string, string>()
 	#refreshTokens = new Map<string, string>()
 	#issued = 0
@@ -62,7 +63,9 @@ export class FakeGitHub {
 	}
 
 	async #git(path: string, request: Request, login: string | undefined): Promise<Response> {
-		if (path.startsWith("trees/")) return json({ tree: this.git.listing(path.slice("trees/".length)) })
+		if (path.startsWith("trees/")) {
+			return json({ tree: this.git.listing(path.slice("trees/".length)), truncated: this.truncatedTrees })
+		}
 
 		const body = await request.json<never>()
 

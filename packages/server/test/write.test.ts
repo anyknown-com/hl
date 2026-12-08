@@ -29,7 +29,7 @@ const post = async (path: string, body: object, as = cookie) => {
 	const headers = { cookie: as, origin: ORIGIN, "content-type": "application/json" }
 	const response = await call(path, { method: "POST", headers, body: JSON.stringify(body) })
 
-	return { status: response.status, body: await response.json() }
+	return { status: response.status, body: await response.json().catch(() => undefined) }
 }
 
 const setTitle = () => post("/api/set", { messages: { "app.title": { en: "Mailbox" } } })
@@ -129,5 +129,12 @@ describe("writes", () => {
 		expect(await post("/api/remove", { keys: ["app.title"] })).toEqual(
 			problem("i18n/en/app.json", "title", issue),
 		)
+	})
+
+	it("refuses to write on a tree that GitHub listed only in part", async () => {
+		github.truncatedTrees = true
+
+		expect((await setTitle()).status).toBe(500)
+		expect(github.writers).toEqual([])
 	})
 })
