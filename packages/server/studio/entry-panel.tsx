@@ -15,6 +15,7 @@ type Props = {
 	locales: string[]
 	repo: string
 	canEdit: boolean
+	translates: boolean
 	draft: Draft | undefined
 	saved: SaveAnswer | undefined
 	saving: boolean
@@ -31,6 +32,7 @@ export function EntryPanel({
 	locales,
 	repo,
 	canEdit,
+	translates,
 	draft,
 	saved,
 	saving,
@@ -59,6 +61,7 @@ export function EntryPanel({
 			stale={entry.stale.includes(locale)}
 			problems={problems(locale)}
 			canEdit={canEdit}
+			translates={translates}
 			saving={saving}
 			onInput={(text) => actions.onDraft(entry, locale, text)}
 		/>
@@ -105,6 +108,7 @@ export function EntryPanel({
 					saved={saved}
 					saving={saving}
 					repo={repo}
+					translates={translates}
 					onSave={actions.onSave}
 					onDiscard={actions.onDiscard}
 				/>

@@ -6,7 +6,7 @@ import { sampleCatalog } from "./sample-catalog.ts"
 import { sampleHistory } from "./sample-history.ts"
 
 const fetchShim = await readFile(new URL("preview-fetch.js", import.meta.url), "utf8")
-const page = String(await studioDocument("preview", "preview", "write", "anyknown-com/loop", "main"))
+const page = String(await studioDocument("preview", "preview", "write", "anyknown-com/loop", "main", true))
 const out = join(tmpdir(), "hl-studio-preview.html")
 
 const note = `<p class="preview-note">Preview with sample data. Saves never reach GitHub; they answer in turn: saved, check problems, conflict, not available yet. <a href="?as=reader">See it as a reader</a> or <a href="?">as a writer</a>.</p>`

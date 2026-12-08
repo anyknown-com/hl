@@ -6,6 +6,7 @@ export const bootSchema = z.object({
 	access: z.enum(["read", "write"]),
 	repo: z.string(),
 	branch: z.string(),
+	translates: z.enum(["true", "false"]).transform((value) => value === "true"),
 })
 
 export const studioFilterSchema = filterSchema.omit({ locale: true }).extend({

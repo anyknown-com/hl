@@ -33,8 +33,8 @@ describe("studio page", () => {
 		const cookie = sessionCookie(await logIn(fake.person("ana", { push: false, pull: true })))
 		const page = await (await call("/studio", { headers: { cookie } })).text()
 
-		expect(page).toContain(
-			'<body data-login="ana" data-access="read" data-repo="anyknown-com/loop" data-branch="main">',
+		expect(page).toMatch(
+			/<body\s+data-login="ana"\s+data-access="read"\s+data-repo="anyknown-com\/loop"\s+data-branch="main"\s+data-translates="true"\s*>/,
 		)
 		expect(page).toContain('<script type="module" nonce="')
 	})

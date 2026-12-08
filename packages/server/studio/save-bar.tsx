@@ -11,11 +11,12 @@ type Props = {
 	saved: SaveAnswer | undefined
 	saving: boolean
 	repo: string
+	translates: boolean
 	onSave: () => void
 	onDiscard: () => void
 }
 
-export function SaveBar({ draft, problems, saved, saving, repo, onSave, onDiscard }: Props) {
+export function SaveBar({ draft, problems, saved, saving, repo, translates, onSave, onDiscard }: Props) {
 	const [tried, setTried] = useState(false)
 	const invalid = Object.keys(problems)
 
@@ -43,6 +44,7 @@ export function SaveBar({ draft, problems, saved, saving, repo, onSave, onDiscar
 					saved={saved}
 					saving={saving}
 					repo={repo}
+					translates={translates}
 				/>
 			</div>
 			{draft !== undefined && (

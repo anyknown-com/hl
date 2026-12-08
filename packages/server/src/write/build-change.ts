@@ -3,6 +3,7 @@ import { claudeClient } from "./claude-client"
 import { editFiles } from "./edit-files"
 import { editProblems } from "./edit-problems"
 import { translatedBuild } from "./translated-build"
+import { translates } from "./translates"
 import type { Base, Built, ChangeWrite, Limited, Project, Refused } from "./types"
 
 export async function buildChange(
@@ -31,6 +32,7 @@ export async function buildChange(
 	const needed = Object.values(rehearsal.translated).reduce((sum, count) => sum + count, 0)
 
 	if (needed === 0) return rehearsal
+	if (!translates(write.env)) return translatedBuild(write, config, project, edit.files, undefined)
 
 	const limited = write.quota.reserve(needed)
 

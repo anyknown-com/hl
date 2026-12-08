@@ -169,6 +169,7 @@ export function Studio({ boot, catalog }: { boot: Boot; catalog: Catalog }) {
 							locales={locales}
 							repo={boot.repo}
 							canEdit={boot.access === "write"}
+							translates={boot.translates}
 							draft={drafts[entry.key]}
 							saved={answers[entry.key]}
 							saving={saving.includes(entry.key)}

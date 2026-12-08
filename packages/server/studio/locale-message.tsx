@@ -1,6 +1,6 @@
-import { ROLE_LABELS } from "./constants"
 import { editorId } from "./editor-id"
 import { Icon } from "./icon"
+import { localeCaption } from "./locale-caption"
 import { localeName } from "./locale-name"
 import { MessageEditor } from "./message-editor"
 import { MessageText } from "./message-text"
@@ -14,6 +14,7 @@ type Props = {
 	stale: boolean
 	problems: string[]
 	canEdit: boolean
+	translates: boolean
 	saving: boolean
 	onInput: (text: string) => void
 }
@@ -26,13 +27,14 @@ export function LocaleMessage({
 	stale,
 	problems,
 	canEdit,
+	translates,
 	saving,
 	onInput,
 }: Props) {
 	const id = editorId(locale)
 	const problemId = `${id}-problem`
 	const editable = canEdit && role !== "translated"
-	const caption = canEdit && role === "translated" ? "Translated on save" : ROLE_LABELS[role]
+	const caption = localeCaption(role, canEdit, translates)
 
 	const language = (
 		<>

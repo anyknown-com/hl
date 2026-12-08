@@ -8,7 +8,7 @@ export async function translatedBuild(
 	config: Config,
 	project: Project,
 	edited: Map<string, string>,
-	ask: ModelClient,
+	ask: ModelClient | undefined,
 ): Promise<Built | Refused> {
 	const after = new Map([...project.files, ...edited])
 	const keys = write.change.kind === "set" ? Object.keys(write.change.messages) : []

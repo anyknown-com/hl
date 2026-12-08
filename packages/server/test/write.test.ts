@@ -220,3 +220,33 @@ describe("writes", () => {
 		expect(github.writers).toEqual([])
 	})
 })
+
+const entry = async (name: string) => (await call(`/api/entries/app.${name}`, { headers: { cookie } })).json()
+
+describe("writes without an Anthropic key", () => {
+	const key = env.ANTHROPIC_API_KEY
+
+	beforeEach(() => {
+		env.ANTHROPIC_API_KEY = undefined
+	})
+
+	afterEach(() => {
+		env.ANTHROPIC_API_KEY = key
+	})
+
+	it("commits the human text, leaves the other locales stale and says translation is off", async () => {
+		const messages = { "app.title": { en: "Mailbox" }, "app.fresh": { en: "New" } }
+		const response = await post("/api/set", { messages })
+		const studio = await call("/studio", { headers: { cookie } })
+
+		expect(response).toMatchObject({ status: 200, body: { commit: github.commit, translated: {} } })
+		expect(claude.calls).toBe(0)
+		expect(read("i18n/en/app.json")).toMatchObject({ title: "Mailbox", fresh: "New" })
+		expect(read("i18n/de/app.json")).toMatchObject({ title: "Posteingang", fresh: "New" })
+		expect(github.files.get("hl.lock.json")).toBe(writeFiles["hl.lock.json"])
+		expect(await entry("title")).toMatchObject({ entry: { stale: ["de"], missing: [] } })
+		expect(await entry("fresh")).toMatchObject({ entry: { stale: ["de"], missing: [] } })
+		expect(studio.status).toBe(200)
+		expect(await studio.text()).toContain('data-translates="false"')
+	})
+})

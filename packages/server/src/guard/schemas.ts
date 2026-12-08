@@ -6,5 +6,4 @@ export const secretsSchema = z.object({
 	GITHUB_WEBHOOK_SECRET: z.string().min(SECRET_MIN_LENGTH),
 	GITHUB_CLIENT_SECRET: z.string().min(1),
 	GITHUB_APP_PRIVATE_KEY: z.string().min(1),
-	ANTHROPIC_API_KEY: z.string().min(1),
 })

@@ -5,8 +5,10 @@ import {
 	MAX_MESSAGE_LENGTH,
 	SERVER_TRANSLATIONS_PER_DAY,
 	TRANSLATIONS_PER_DAY,
+	TRANSLATION_OFF,
 	WRITES_PER_HOUR,
 } from "../write/constants"
+import { translates } from "../write/translates"
 import { BATCH_THRESHOLD } from "../jobs/constants"
 import { removeInputSchema, setInputSchema, translateInputSchema } from "./schemas"
 import { publishTool } from "./tools/publish-tool"
@@ -19,7 +21,7 @@ export function registerWriteTools(server: McpServer, env: Env, repo: string, to
 		"set",
 		{
 			title: "Set messages",
-			description: `Add or change messages of several keys, as one commit by you on ${repo}. Give messages only in human-written locales. hl checks every message first: if there is a problem, nothing changes and the problems come back. Then hl translates the changed keys into the other locales and commits them with hl.lock.json and the generated files. A change to the arguments of a message that code calls is refused. One call takes at most ${MAX_KEYS} keys and messages of at most ${MAX_MESSAGE_LENGTH} characters. Each person can make ${WRITES_PER_HOUR} writes per hour and have ${TRANSLATIONS_PER_DAY} messages translated per day, and all users together ${SERVER_TRANSLATIONS_PER_DAY} per day (UTC). You must be able to push to the repo.`,
+			description: `Add or change messages of several keys, as one commit by you on ${repo}. Give messages only in human-written locales. hl checks every message first: if there is a problem, nothing changes and the problems come back. ${translates(env) ? "Then hl translates the changed keys into the other locales and commits them with hl.lock.json and the generated files." : TRANSLATION_OFF} A change to the arguments of a message that code calls is refused. One call takes at most ${MAX_KEYS} keys and messages of at most ${MAX_MESSAGE_LENGTH} characters. Each person can make ${WRITES_PER_HOUR} writes per hour and have ${TRANSLATIONS_PER_DAY} messages translated per day, and all users together ${SERVER_TRANSLATIONS_PER_DAY} per day (UTC). You must be able to push to the repo.`,
 			inputSchema: setInputSchema,
 			annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
 		},
