@@ -1,5 +1,7 @@
 export { HISTORY_LIMIT, HISTORY_LIMIT_MAX, HISTORY_PAGE } from "./constants"
+export { HistoryLimited } from "./history-limited"
 export { readCommitEntry } from "./read-commit-entry"
+export { readCursor } from "./read-cursor"
 export { readHistory } from "./read-history"
-export { cursorSchema, historyQuerySchema } from "./schemas"
+export { historyQuerySchema } from "./schemas"
 export type { Edit, HistoryEntry, HistoryPage, KeyChange, Published } from "./types"

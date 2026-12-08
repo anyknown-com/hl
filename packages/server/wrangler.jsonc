@@ -27,6 +27,7 @@
 	// namespace_id: any integer that no other rate limit in your Cloudflare account uses.
 	"ratelimits": [
 		{ "name": "ANONYMOUS_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+		{ "name": "HISTORY_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
 	],
 	"vars": {
 		// worker: the Worker serves the bundles of PUBLIC_BUCKET. edge: an R2 custom domain serves them (README.md, "Edge mode").

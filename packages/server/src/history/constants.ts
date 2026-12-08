@@ -4,7 +4,7 @@ export const HISTORY_LIMIT = 10
 
 export const HISTORY_LIMIT_MAX = 50
 
-export const HISTORY_VERSION = 2
+export const HISTORY_VERSION = 3
 
 export const META_DIR = "_meta"
 
@@ -25,6 +25,12 @@ export const HISTORY_BUDGET = 38
 export const TOKEN_CALLS = 2
 
 export const HEAD_CALLS = 2
+
+export const LIMIT_CALLS = 1
+
+export const COMMIT_CALLS = 24
+
+export const CURSOR_INFO = "hl history cursor"
 
 export const FILE_FIELDS = new Set(["catalog", "build"])
 

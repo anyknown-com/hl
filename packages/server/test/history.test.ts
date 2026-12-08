@@ -2,6 +2,8 @@ import { reset } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { HistoryEntry, HistoryPage } from "../src/history"
+import { COMMIT_CALLS } from "../src/history/constants"
+import type { Pointer } from "../src/types"
 import { catalogFiles } from "./catalog-files"
 import { countedEnv } from "./counted-env"
 import type { FakeGitHub } from "./fake-github"
@@ -68,6 +70,27 @@ const follow = async (path: string) => {
 }
 
 const after = ({ changes }: HistoryEntry) => changes[0].messages.en.after
+
+const POINTER = "heads/anyknown-com/loop/main.json"
+
+const openCatalog = () => call("/api/entries", { headers: { cookie } }, bindings.env)
+
+const stalePointer = async () => {
+	const pointer = await (await env.STUDIO_BUCKET.get(POINTER))!.json<Pointer>()
+
+	await env.STUDIO_BUCKET.put(POINTER, JSON.stringify({ ...pointer, checkedAt: 0 }))
+}
+
+const deepFile = (dirs: number) => ({
+	[`i18n/en/${[...Array(dirs).keys()].map((index) => `d${index}`).join("/")}/deep.json`]: JSON.stringify({
+		x: "X",
+	}),
+})
+
+const status = async (query: string) =>
+	(await call(`/api/history?${query}`, { headers: { cookie } }, bindings.env)).status
+
+const historyObjects = async () => (await env.STUDIO_BUCKET.list({ prefix: "history/" })).objects.length
 
 const build = (builtAt: string) => ({ "dist/build.json": JSON.stringify({ builtAt, locales: {} }) })
 
@@ -158,6 +181,8 @@ describe("change history", () => {
 	})
 
 	it("reads a page and a commit again from the private bucket, with no GitHub call", async () => {
+		await openCatalog()
+
 		const page = await read("/api/history")
 		const sha = page.entries[0].sha
 		const listed = Object.keys((await env.STUDIO_BUCKET.list({ prefix: "history/" })).objects)
@@ -178,6 +203,82 @@ describe("change history", () => {
 		expect(await read<HistoryEntry>(`/api/history/${sha}`)).toEqual(page.entries[0])
 		expect(fake.calls).toBe(0)
 		expect((await call(`/api/history/${"0".repeat(40)}`, { headers: { cookie } })).status).toBe(404)
+	})
+
+	it("answers 400 to a cursor that the server did not sign or that other filters made, and stores no empty page", async () => {
+		for (let index = 1; index <= 25; index++) {
+			// oxlint-disable-next-line no-await-in-loop
+			await fake.push({ "i18n/en/app.json": JSON.stringify({ hello: `Hello ${index}`, bye: "Bye" }) })
+		}
+
+		const { cursor } = (await follow("/api/history")).last
+		const [body, mac] = cursor!.split(".")
+		const forged = `${body}.${mac.startsWith("A") ? "B" : "A"}${mac.slice(1)}`
+		const stored = await historyObjects()
+
+		expect(await status(`cursor=${fake.commit}.0.`)).toBe(400)
+		expect(await status(`cursor=${encodeURIComponent(forged)}`)).toBe(400)
+		expect(await status(`locale=de&cursor=${encodeURIComponent(cursor!)}`)).toBe(400)
+		expect(await status(`cursor=${encodeURIComponent(cursor!)}`)).toBe(200)
+		expect(await historyObjects()).toBeGreaterThan(stored)
+
+		const before = await historyObjects()
+
+		expect(await status("locale=zz")).toBe(200)
+		expect(await historyObjects()).toBe(before)
+	})
+
+	it("answers 429 to a request that needs GitHub once the reader is past the limit, and still answers a warm one", async () => {
+		await openCatalog()
+
+		const page = await read("/api/history")
+		const limited = { ...bindings.env, HISTORY_LIMIT: { limit: async () => ({ success: false }) } }
+		const get = (path: string) => call(path, { headers: { cookie } }, limited)
+		const cold = await get("/api/history?locale=de")
+
+		expect(await (await get("/api/history")).json()).toEqual(page)
+		expect(cold.status).toBe(429)
+		expect(await cold.json()).toEqual({ error: expect.stringContaining("Try again in a minute") })
+		expect((await get(`/api/history/${"0".repeat(40)}`)).status).toBe(429)
+	})
+
+	it("reads a stale head for itself and leaves the catalog pointer to the catalog's single-flight refresh", async () => {
+		await openCatalog()
+
+		const opened = await (await env.STUDIO_BUCKET.get(POINTER))!.json<Pointer>()
+
+		await fake.push({ "i18n/en/app.json": JSON.stringify({ hello: "Hi", bye: "Bye" }) })
+		await stalePointer()
+
+		const { entries } = await read("/api/history")
+		const pointer = await (await env.STUDIO_BUCKET.get(POINTER))!.json<Pointer>()
+
+		expect(entries[0].sha).toBe(fake.commit)
+		expect(pointer).toEqual({ ...opened, checkedAt: 0 })
+	})
+
+	it("decides tooLarge by the commit's own reads, not by what else the request spent", async () => {
+		await fake.push(deepFile(COMMIT_CALLS - 3), { author: { name: "ana" } })
+
+		const fits = fake.commit
+
+		await openCatalog()
+		await stalePointer()
+
+		const costly = await read("/api/history?author=ana")
+
+		expect(costly.entries[0]).toMatchObject({
+			sha: fits,
+			changes: [{ key: expect.stringMatching(/deep\.x$/) }],
+		})
+		expect(costly.entries[0]).not.toHaveProperty("tooLarge")
+
+		await fake.push(deepFile(COMMIT_CALLS - 2))
+		await openCatalog()
+
+		const cheap = await read<HistoryEntry>(`/api/history/${fake.commit}`)
+
+		expect(cheap).toMatchObject({ tooLarge: true, changes: [] })
 	})
 
 	it("marks the commit whose build was published, and the earlier ones a later publish carries", async () => {

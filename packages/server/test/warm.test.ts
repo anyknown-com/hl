@@ -14,7 +14,7 @@ import { call } from "./worker"
 
 const FREE_PLAN_ROOM = 40
 
-const RECORDS = "history/v2/anyknown-com/loop/i18n/commits/"
+const RECORDS = "history/v3/anyknown-com/loop/i18n/commits/"
 
 let fake: FakeGitHub
 let cookie: string

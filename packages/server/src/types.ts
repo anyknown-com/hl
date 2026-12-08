@@ -12,6 +12,7 @@ export type Env = {
 	REPO_WRITER: DurableObjectNamespace<RepoWriter>
 	HISTORY_WARMER: DurableObjectNamespace<HistoryWarmer>
 	ANONYMOUS_LIMIT: RateLimit
+	HISTORY_LIMIT: RateLimit
 	BUNDLES: "worker" | "edge"
 	ORIGIN: string
 	REPO: string

@@ -1,7 +1,6 @@
 import { DurableObject } from "cloudflare:workers"
 import { BudgetSpent } from "../history/budget-spent"
 import { HISTORY_VERSION } from "../history/constants"
-import { historyHead } from "../history/history-head"
 import type { Run } from "../history/run"
 import { startRun } from "../history/start-run"
 import type { Env } from "../types"
@@ -49,7 +48,7 @@ export class HistoryWarmer extends DurableObject<Env> {
 
 		this.#kv.delete(PUSHED_KEY)
 
-		const start = pushed ?? (await historyHead(run)).commit
+		const start = pushed ?? (await run.head()).commit
 		const walk = { start, after: "", pages: 0, since: current?.since ?? Date.now(), backfill }
 
 		this.#kv.put(BACKFILLED_KEY, HISTORY_VERSION)

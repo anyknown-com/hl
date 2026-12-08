@@ -137,7 +137,7 @@ Check the others:
 | `BATCH_THRESHOLD` | Optional. A bulk run with more requests than this goes as a Message Batch. The default is 20. |
 
 - To rename the Worker, change `name`, and change `ORIGIN` and the URLs of the App with it.
-- `ANONYMOUS_LIMIT` needs a `namespace_id` that no other rate limit in your Cloudflare account uses. Change `1001` if one does.
+- `ANONYMOUS_LIMIT` and `HISTORY_LIMIT` each need a `namespace_id` that no other rate limit in your Cloudflare account uses. Change `1001` or `1002` if one does.
 - Keep `durable_objects` and `migrations` as they are. The first deploy creates the `REPO_WRITER` Durable Object (migration `v1`, `new_sqlite_classes`). It runs the writes, the publishes and the starts of bulk runs one at a time, and it counts the limits.
 - The first deploy also creates the `HISTORY_WARMER` Durable Object (migration `v2`). It computes the change history in the background: after each push, the commits of the push; after a deploy, the newest 5 pages. Keep `triggers`: its cron wakes the warmer every 5 minutes.
 
@@ -365,6 +365,7 @@ claude mcp add --transport http hl <server>/mcp
 | Bulk-run previews and starts per person | 20 in 10 minutes |
 | Jobs kept | the newest 200 |
 | Requests to `/studio/login`, `/oauth/authorize` and `/oauth/register` | 20 a minute per IP |
+| History reads that need GitHub (studio and MCP) | 20 a minute per person |
 | Body of one webhook delivery | 1 MB |
 
-The limits are constants in `src/write/constants.ts`, `src/jobs/constants.ts` and `src/constants.ts`. The prices that a job's cost uses are in `src/jobs/prices.ts`. The per-IP limit is `ANONYMOUS_LIMIT` in `wrangler.jsonc`.
+The limits are constants in `src/write/constants.ts`, `src/jobs/constants.ts` and `src/constants.ts`. The prices that a job's cost uses are in `src/jobs/prices.ts`. The per-IP limit is `ANONYMOUS_LIMIT` and the history limit is `HISTORY_LIMIT`, both in `wrangler.jsonc`.

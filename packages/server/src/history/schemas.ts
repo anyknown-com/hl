@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { FULL_SHA } from "./constants"
 
 const treeOid = z.object({ oid: z.string() }).nullable()
 
@@ -17,16 +18,11 @@ export const historyFilterSchema = z.object({
 		.optional(),
 })
 
-export const cursorSchema = z
-	.string()
-	.regex(/^[\da-f]{40}\.\d+\./)
-	.transform((cursor) => {
-		const [start, offset] = cursor.split(".", 2)
+export const signedCursorSchema = z.tuple([z.base64(), z.base64()])
 
-		return { start, offset: Number(offset), after: cursor.slice(start.length + offset.length + 2) }
-	})
+export const cursorBodySchema = z.tuple([z.string().regex(FULL_SHA), z.number().int().min(0), z.string()])
 
-export const historyQuerySchema = historyFilterSchema.extend({ cursor: cursorSchema.optional() })
+export const historyQuerySchema = historyFilterSchema.extend({ cursor: z.string().optional() })
 
 export const commitNodeSchema = z.object({
 	oid: z.string(),

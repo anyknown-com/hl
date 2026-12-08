@@ -26,6 +26,7 @@ export function countedEnv(): { env: Cloudflare.Env; count: () => number } {
 		PUBLIC_BUCKET: counted(env.PUBLIC_BUCKET),
 		OAUTH_KV: counted(env.OAUTH_KV),
 		ANONYMOUS_LIMIT: counted(env.ANONYMOUS_LIMIT),
+		HISTORY_LIMIT: counted(env.HISTORY_LIMIT),
 	}
 
 	return { env: bindings, count: () => operations }

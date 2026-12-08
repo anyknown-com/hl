@@ -1,5 +1,7 @@
+import type { Budget } from "./budget"
+
 export class BudgetSpent extends Error {
-	constructor() {
+	constructor(readonly budget: Budget) {
 		super("hl: this request used its subrequest budget")
 	}
 }

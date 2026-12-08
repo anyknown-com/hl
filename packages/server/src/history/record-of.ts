@@ -4,13 +4,8 @@ import { recordKey } from "./record-key"
 import type { Run } from "./run"
 import type { Listed, Recorded } from "./types"
 
-export async function recordOf(
-	run: Run,
-	catalog: string,
-	commit: Listed,
-	lastTry: boolean,
-): Promise<Recorded> {
+export async function recordOf(run: Run, catalog: string, commit: Listed): Promise<Recorded> {
 	const key = recordKey(run.env, catalog, commit.sha)
 
-	return (await readObject<Recorded>(run, key)) ?? computeRecord(run, key, commit, lastTry)
+	return (await readObject<Recorded>(run, key)) ?? computeRecord(run, key, commit)
 }

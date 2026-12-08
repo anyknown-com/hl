@@ -5,14 +5,13 @@ import type { Run } from "./run"
 import { settledPrefix } from "./settled-prefix"
 import type { Page, Recorded } from "./types"
 
-export async function readRecords(run: Run, page: Page, listedBefore: boolean): Promise<Recorded[]> {
+export async function readRecords(run: Run, page: Page): Promise<Recorded[]> {
 	const records = [...page.records]
 	const [first, ...rest] = page.commits.slice(records.length)
 	const windows = first === undefined ? [] : [[first], ...chunks(rest, PARALLEL_COMMITS)]
 
-	for (const [index, window] of windows.entries()) {
-		const lastTry = index === 0 && listedBefore
-		const reads = window.map((commit) => recordOf(run, page.paths.catalog, commit, lastTry))
+	for (const window of windows) {
+		const reads = window.map((commit) => recordOf(run, page.paths.catalog, commit))
 		// oxlint-disable-next-line no-await-in-loop
 		const done = settledPrefix(await Promise.allSettled(reads))
 

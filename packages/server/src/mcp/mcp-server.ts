@@ -5,7 +5,7 @@ import { translates } from "../write/translates"
 import { registerReadTools } from "./register-read-tools"
 import { registerWriteTools } from "./register-write-tools"
 
-export function mcpServer(env: Env, { tokens }: GrantProps, scope: string[]): McpServer {
+export function mcpServer(env: Env, { id, tokens }: GrantProps, scope: string[]): McpServer {
 	const repo = `${env.REPO} (branch ${env.BRANCH})`
 	const edits = scope.includes("write")
 
@@ -23,7 +23,7 @@ export function mcpServer(env: Env, { tokens }: GrantProps, scope: string[]): Mc
 		},
 	)
 
-	if (scope.includes("read")) registerReadTools(server, env, repo)
+	if (scope.includes("read")) registerReadTools(server, env, repo, String(id))
 	if (edits) registerWriteTools(server, env, repo, tokens.accessToken)
 
 	return server

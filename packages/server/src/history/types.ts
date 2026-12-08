@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import type { cursorSchema, historyFilterSchema, versionsSchema } from "./schemas"
+import type { historyFilterSchema, versionsSchema } from "./schemas"
 
 export type Edit = { kind: "added" | "changed" | "removed"; before?: string; after?: string }
 
@@ -33,7 +33,9 @@ export type HistoryPage = {
 
 export type HistoryFilter = z.output<typeof historyFilterSchema>
 
-export type Cursor = z.output<typeof cursorSchema>
+export type Cursor = { start: string; offset: number; after: string }
+
+export type HistoryQuery = { filter: HistoryFilter; first: number }
 
 export type Versions = z.output<typeof versionsSchema>
 
