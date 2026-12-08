@@ -15,8 +15,8 @@ export function mcpServer(env: Env, { tokens }: GrantProps, scope: string[]): Mc
 				'A key is "<namespace>.<name>", for example "app.title". Each key has one message per locale.',
 				"People write the messages of the human-written locales. hl translates the other locales.",
 				edits
-					? "Use search or get to read. Use set or remove to change messages: each call makes one commit. Use translate to fill every missing and stale message, and jobs to follow it."
-					: "Use search or get to read, and jobs to read what Claude translated. This connection cannot change messages.",
+					? "Use search or get to read, and history to see past changes. Use set or remove to change messages: each call makes one commit. Use translate to fill every missing and stale message, and jobs to follow it."
+					: "Use search or get to read, history to see past changes, and jobs to read what Claude translated. This connection cannot change messages.",
 			].join("\n"),
 		},
 	)

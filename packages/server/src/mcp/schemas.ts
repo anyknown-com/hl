@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { SEARCH_LIMIT, SEARCH_LIMIT_MAX } from "../constants"
 import { jobRequestSchema } from "../jobs/schemas"
+import { HISTORY_LIMIT, HISTORY_LIMIT_MAX } from "../history"
+import { historyFilterSchema } from "../history/schemas"
 import { removeBodySchema, setBodySchema } from "../schemas"
 
 export const searchInputSchema = z.object({
@@ -27,6 +29,23 @@ export const searchInputSchema = z.object({
 
 export const getInputSchema = z.object({
 	key: z.string().describe('The full key, for example "app.title".'),
+})
+
+export const historyInputSchema = z.object({
+	key: historyFilterSchema.shape.key.describe(
+		'Keep only changes to keys that start with this, for example "app.title".',
+	),
+	locale: historyFilterSchema.shape.locale.describe(
+		'Keep only message changes in this locale, for example "de". Description changes are left out.',
+	),
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(HISTORY_LIMIT_MAX)
+		.default(HISTORY_LIMIT)
+		.describe("The number of commits to read, newest first."),
+	cursor: z.string().optional().describe("The cursor of the previous call, to read older commits."),
 })
 
 export const setInputSchema = z.object({

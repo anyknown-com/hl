@@ -8,10 +8,12 @@ import { writeGuard } from "./middleware/write-guard"
 import { oauthProvider, oauthRoute } from "./oauth"
 import { answerConsent } from "./routes/answer-consent"
 import { getEntry } from "./routes/get-entry"
+import { getHistoryEntry } from "./routes/get-history-entry"
 import { getJob } from "./routes/get-job"
 import { githubCallback } from "./routes/github-callback"
 import { githubWebhook } from "./routes/github-webhook"
 import { listEntries } from "./routes/list-entries"
+import { listHistory } from "./routes/list-history"
 import { listJobs } from "./routes/list-jobs"
 import { logout } from "./routes/logout"
 import { me } from "./routes/me"
@@ -34,12 +36,16 @@ app.get(AUTHORIZE_PATH, oauthRoute(showConsent))
 app.post(AUTHORIZE_PATH, oauthRoute(answerConsent))
 
 app.use(STUDIO_PATH, requireSession)
+app.use(`${STUDIO_PATH}/history`, requireSession)
 app.use("/api/*", writeGuard, requireSession)
 
 app.get(STUDIO_PATH, studioPage)
+app.get(`${STUDIO_PATH}/history`, studioPage)
 app.get("/api/me", me)
 app.get("/api/entries", listEntries)
 app.get("/api/entries/:key{.+}", getEntry)
+app.get("/api/history", listHistory)
+app.get("/api/history/:sha", getHistoryEntry)
 app.post("/api/logout", logout)
 app.post("/api/set", writeBodyLimit, postSet)
 app.post("/api/remove", writeBodyLimit, postRemove)

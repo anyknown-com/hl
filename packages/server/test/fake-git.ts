@@ -6,6 +6,8 @@ type Author = { name?: string; email?: string; date?: string }
 
 type Commit = { tree: string; parents: string[]; date?: string; author?: Author; message?: string }
 
+type Meta = Pick<Commit, "date" | "author" | "message">
+
 type TreeBody = { base_tree: string; tree: { path: string; content?: string; sha?: string | null }[] }
 
 type CommitBody = { tree: string; parents: string[]; author?: Author; message?: string }
@@ -36,10 +38,38 @@ export class FakeGit {
 		return this.#listings.get(oid)
 	}
 
-	async push(files: Record<string, string>): Promise<void> {
+	async entries(oid: string): Promise<{ name: string; type: string; oid: string }[]> {
+		const listing = this.#listings.get(oid) ?? []
+		const files = listing.filter(({ path }) => !path.includes("/"))
+		const dirs = [...new Set(listing.flatMap(({ path }) => (path.includes("/") ? [path.split("/")[0]] : [])))]
+
+		const trees = await Promise.all(
+			dirs.map(async (name) => {
+				const under = listing
+					.filter(({ path }) => path.startsWith(`${name}/`))
+					.map((entry) => ({ ...entry, path: entry.path.slice(name.length + 1) }))
+
+				const sha = await gitOid(`tree ${JSON.stringify(under)}`)
+
+				this.#listings.set(sha, under)
+
+				return { name, type: "tree", oid: sha }
+			}),
+		)
+
+		return [...files.map(({ path, sha }) => ({ name: path, type: "blob", oid: sha })), ...trees]
+	}
+
+	firstParents(sha: string): string[] {
+		const parent = this.#commits.get(sha)?.parents[0]
+
+		return parent === undefined ? [sha] : [sha, ...this.firstParents(parent)]
+	}
+
+	async push(files: Record<string, string>, meta: Meta = {}): Promise<void> {
 		const tree = await this.#root(new Map([...this.files(), ...Object.entries(files)]))
 
-		this.head = await this.#commit({ tree, parents: this.head === "" ? [] : [this.head] })
+		this.head = await this.#commit({ tree, parents: this.head === "" ? [] : [this.head], ...meta })
 	}
 
 	async object(commit: string, path: string): Promise<{ oid: string } | null> {

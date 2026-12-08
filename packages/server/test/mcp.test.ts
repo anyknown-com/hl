@@ -67,6 +67,7 @@ describe("MCP end to end", () => {
 			"get",
 			"check",
 			"jobs",
+			"history",
 			"set",
 			"remove",
 			"publish",
@@ -124,6 +125,26 @@ describe("MCP end to end", () => {
 			github.files.get(`dist/${bundle}`),
 		)
 		expect((await callTool(client, "publish")).body).toMatchObject({ status: "unchanged", version: 1 })
+
+		const history = await callTool(client, "history", { key: "app.title", limit: 5 })
+
+		const mailbox = {
+			key: "app.title",
+			messages: { en: { kind: "changed", before: "Inbox", after: "Mailbox" } },
+		}
+
+		expect(history.body).toMatchObject({
+			cursor: null,
+			entries: [
+				{ commit: github.commit, author: "ana", message: "hl: set app.title", changes: [mailbox] },
+				{
+					message: "Push",
+					changes: [{ key: "app.title", messages: { en: { kind: "added", after: "Inbox" } } }],
+				},
+			],
+		})
+		expect(history.body.entries[0].published).toEqual({ version: 1, exact: true })
+		expect(history.body.entries[1]).not.toHaveProperty("published")
 	})
 
 	it("gives a connection the user allowed to read only the read tools", async () => {
@@ -131,7 +152,7 @@ describe("MCP end to end", () => {
 		const { tools } = await client.listTools()
 		const set = client.callTool({ name: "set", arguments: { messages: { "app.title": { en: "x" } } } })
 
-		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check", "jobs"])
+		expect(tools.map(({ name }) => name)).toEqual(["search", "get", "check", "jobs", "history"])
 		await expect(set).rejects.toThrow("Tool set not found")
 		expect(github.writers).toEqual([])
 	})

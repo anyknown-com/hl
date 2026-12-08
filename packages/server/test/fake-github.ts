@@ -4,6 +4,16 @@ type Permissions = { push: boolean; pull: boolean }
 
 type GraphqlBody = { query: string; variables: Record<string, string> }
 
+type Listed = { catalog: string; build: string; marked?: boolean }
+
+type HistoryVariables = Listed & {
+	start: string
+	path: string
+	first: number
+	after?: string
+	author?: { id: string }
+}
+
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
 const REPO = "/repos/anyknown-com/loop"
@@ -21,6 +31,7 @@ export class FakeGitHub {
 	headQueries = 0
 	refreshes = 0
 	truncatedTrees = false
+	calls = 0
 	#tokens = new Map<string, string>()
 	#refreshTokens = new Map<string, string>()
 	#issued = 0
@@ -39,23 +50,25 @@ export class FakeGitHub {
 		return `code-${login}`
 	}
 
-	push(files: Record<string, string>): Promise<void> {
-		return this.git.push(files)
+	push(files: Record<string, string>, meta?: Parameters<FakeGit["push"]>[1]): Promise<void> {
+		return this.git.push(files, meta)
 	}
 
 	fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const request = new Request(input, init)
 		const path = new URL(request.url).pathname
 		const login = this.#tokens.get(request.headers.get("authorization")?.replace("Bearer ", "") ?? "")
-		const member = path.match(/^\/orgs\/anyknown-com\/members\/(.+)$/)?.[1]
 		const git = path.startsWith(`${REPO}/git/`) ? path.slice(`${REPO}/git/`.length) : undefined
+		const person = this.#person(path)
+
+		this.calls++
 
 		if (path === "/login/oauth/access_token") return this.#token(await request.formData())
 		if (path === "/graphql") return this.#graphql(await request.json<GraphqlBody>())
 		if (path === "/user") return this.#user(login)
 		if (path === `${REPO}/installation`) return json({ id: 7 })
 		if (path === "/app/installations/7/access_tokens") return this.#appToken()
-		if (member !== undefined) return this.#member(member)
+		if (person !== undefined) return person
 		if (git !== undefined) return this.#git(git, request, login)
 		if (path === REPO) return this.#repo(login)
 
@@ -90,8 +103,14 @@ export class FakeGitHub {
 		return login === undefined ? json({}, 401) : json({ login, id: this.ids.get(login) ?? 1, name: null })
 	}
 
-	#member(login: string): Response {
-		return new Response(null, { status: this.memberStatus ?? (this.members.has(login) ? 204 : 404) })
+	#person(path: string): Response | undefined {
+		const member = path.match(/^\/orgs\/anyknown-com\/members\/(.+)$/)?.[1]
+		const user = path.match(/^\/users\/(.+)$/)?.[1]
+
+		if (member !== undefined)
+			return new Response(null, { status: this.memberStatus ?? (this.members.has(member) ? 204 : 404) })
+
+		if (user !== undefined) return this.members.has(user) ? json({ node_id: `U_${user}` }) : json({}, 404)
 	}
 
 	#repo(login: string | undefined): Response {
@@ -136,6 +155,18 @@ export class FakeGitHub {
 			return json({ data: { repository: { ref: { target: await this.#head(variables.config) } } } })
 		}
 
+		if (name === "History" || name === "Commit") return this.#commits(name, variables)
+
+		if (name === "Trees") {
+			const trees = Object.entries(variables).filter(([key]) => /^t\d+$/.test(key))
+
+			const found = await Promise.all(
+				trees.map(async ([key, oid]) => [key, { entries: await this.git.entries(oid) }]),
+			)
+
+			return json({ data: { repository: Object.fromEntries(found) } })
+		}
+
 		if (name === "Paths") {
 			const [catalog, lock] = [variables.catalog, variables.lock].map(split)
 
@@ -173,6 +204,73 @@ export class FakeGitHub {
 			oid: this.commit,
 			tree: { oid: tree },
 			file: { ...file, object: { text: this.files.get(config) } },
+		}
+	}
+
+	async #commits(name: string, variables: Record<string, unknown>): Promise<Response> {
+		const errors: { type: string; path: string[]; message: string }[] = []
+
+		const missing = (field: string) =>
+			errors.push({
+				type: "NOT_FOUND",
+				path: ["repository", "object", field],
+				message: "Could not resolve file",
+			})
+
+		const { sha } = variables as { sha?: string }
+		const listed = variables as unknown as Listed
+		const found = sha !== undefined && this.git.commitOf(sha) !== undefined
+		const one = async () => (found ? this.#listed(sha!, listed, missing) : null)
+		const object = name === "History" ? await this.#history(variables, missing) : await one()
+
+		return json({ data: { repository: { object } }, ...(errors.length > 0 ? { errors } : {}) })
+	}
+
+	async #history(variables: Record<string, unknown>, missing: (field: string) => void) {
+		const { start, path, first, after, author } = variables as unknown as HistoryVariables
+		const chain = this.git.firstParents(start)
+
+		const oid = async (sha?: string) =>
+			sha === undefined ? null : ((await this.git.object(sha, path))?.oid ?? null)
+
+		const parent = (sha: string) => this.git.commitOf(sha)!.parents[0]
+		const touched = await Promise.all(chain.map(async (sha) => (await oid(sha)) !== (await oid(parent(sha)))))
+
+		const by = (sha: string) =>
+			author === undefined || `U_${this.git.commitOf(sha)!.author?.name}` === author.id
+
+		const matching = chain.filter((sha, index) => touched[index] && by(sha))
+		const offset = after === undefined ? 0 : Number(after.split(" ")[1]) + 1
+		const page = matching.slice(offset, offset + first)
+		const endCursor = page.length === 0 ? null : `${start} ${offset + page.length - 1}`
+
+		const nodes = await Promise.all(
+			page.map((sha) => this.#listed(sha, variables as unknown as Listed, missing)),
+		)
+
+		return { history: { pageInfo: { hasNextPage: offset + first < matching.length, endCursor }, nodes } }
+	}
+
+	async #listed(sha: string, { catalog, build, marked }: Listed, missing: (field: string) => void) {
+		const commit = this.git.commitOf(sha)!
+		const text = this.git.files(sha).get(build)
+		const parent = commit.parents[0]
+		const file = async (at: string) => (await this.git.object(at, catalog)) ?? (missing("catalog"), null)
+
+		if (marked === true && text === undefined) missing("build")
+
+		return {
+			oid: sha,
+			url: `https://github.com/anyknown-com/loop/commit/${sha}`,
+			committedDate: commit.date ?? "2026-12-01T00:00:00Z",
+			message: commit.message ?? "Push",
+			author: {
+				name: commit.author?.name ?? "Ana",
+				user: commit.author?.name === undefined ? null : { login: commit.author.name },
+			},
+			catalog: await file(sha),
+			build: marked === true && text !== undefined ? { object: { text } } : null,
+			parents: { nodes: parent === undefined ? [] : [{ catalog: await file(parent) }] },
 		}
 	}
 }
