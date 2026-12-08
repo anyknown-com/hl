@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 import { AUTHORIZE_PATH, CALLBACK_PATH, STUDIO_PATH, WEBHOOK_PATH } from "./constants"
-import { anonymousLimit, harden, misconfigured } from "./guard"
+import { anonymousLimit, harden, httpsOnly, misconfigured } from "./guard"
 import { requireSession } from "./middleware/require-session"
 import { webhookBodyLimit } from "./middleware/webhook-body-limit"
 import { writeBodyLimit } from "./middleware/write-body-limit"
@@ -44,7 +44,8 @@ export { RepoWriter } from "./write"
 export default {
 	fetch: async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
 		harden(
-			misconfigured(env) ??
+			httpsOnly(request) ??
+				misconfigured(env) ??
 				(await anonymousLimit(request, env)) ??
 				(await oauthProvider(env, app).fetch(request, env, ctx)),
 		),

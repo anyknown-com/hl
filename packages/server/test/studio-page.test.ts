@@ -1,9 +1,11 @@
-import { reset } from "cloudflare:test"
+import { createExecutionContext, reset } from "cloudflare:test"
+import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { FakeGitHub } from "./fake-github"
 import { installFakeGitHub } from "./install-fake-github"
 import { logIn } from "./log-in"
 import { sessionCookie } from "./session-cookie"
+import worker from "../src"
 import { call } from "./worker"
 
 let fake: FakeGitHub
@@ -50,6 +52,7 @@ describe("studio page", () => {
 			"x-content-type-options": "nosniff",
 			"referrer-policy": "no-referrer",
 			"cache-control": "no-store",
+			"strict-transport-security": "max-age=63072000; includeSubDomains",
 		}
 
 		expect(await studio.text()).toContain(`<script type="module" nonce="${nonce}">`)
@@ -57,5 +60,14 @@ describe("studio page", () => {
 		expect(policy).not.toContain("unsafe-inline")
 		expect(Object.fromEntries(studio.headers)).toMatchObject(hardened)
 		expect(Object.fromEntries(api.headers)).toMatchObject(hardened)
+	})
+
+	it("sends plain HTTP to HTTPS before anything else runs", async () => {
+		const ctx = createExecutionContext()
+		const response = await worker.fetch(new Request("http://hl.anyknown.com/studio/login?x=1"), env, ctx)
+
+		expect(response.status).toBe(301)
+		expect(response.headers.get("location")).toBe("https://hl.anyknown.com/studio/login?x=1")
+		expect(response.headers.get("set-cookie")).toBeNull()
 	})
 })
