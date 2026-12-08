@@ -29,9 +29,9 @@ jobs:
           pkg=$(node -p "require('./packages/hl/package.json').version")
           test "$tag" = "$pkg" || { echo "tag v$tag != packages/hl/package.json $pkg"; exit 1; }
 
+      - run: pnpm build
       - run: pnpm check
       - run: pnpm test
-      - run: pnpm build
 
       # prepublishOnly already ran above, so skip scripts.
       # Auth is OIDC: the trusted publisher on npmjs.com binds @anyknown/hl to anyknown-com/hl / release.yml.

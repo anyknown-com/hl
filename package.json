@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"typecheck": "pnpm -r typecheck",
-		"lint": "oxlint --deny-warnings packages",
+		"lint": "oxlint --deny-warnings packages examples",
 		"fmt": "oxfmt",
 		"fmt:check": "oxfmt --check",
 		"check": "pnpm typecheck && pnpm lint && pnpm fmt:check && pnpm -r size",

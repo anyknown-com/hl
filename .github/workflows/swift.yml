@@ -7,12 +7,14 @@ on:
       - "swift/**"
       - "fixtures/**"
       - "Package.swift"
+      - "examples/swiftui/**"
       - ".github/workflows/swift.yml"
   pull_request:
     paths:
       - "swift/**"
       - "fixtures/**"
       - "Package.swift"
+      - "examples/swiftui/**"
       - ".github/workflows/swift.yml"
 
 concurrency:
@@ -27,3 +29,4 @@ jobs:
       - uses: actions/checkout@v7
       - run: swift --version
       - run: swift test
+      - run: swift build --package-path examples/swiftui

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>hl: typed interface text, served from one bucket</title>
+		<meta
+			name="description"
+			content="Typed interface text for web and Swift apps, served from one bucket. No server. ICU plurals, typed keys in TypeScript and Swift, and AI translation."
+		/>
+		<link
+			rel="icon"
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffe45c'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='17' font-weight='700' text-anchor='middle' fill='%231e2330'%3Ehl%3C/text%3E%3C/svg%3E"
+		/>
+		<style>
+			:root {
+				--paper: #fdfdfc;
+				--ink: #1e2330;
+				--muted: #5b6273;
+				--rule: #dcdfe5;
+				--well: #f1f2f4;
+				--marker: #ffe45c;
+				--marker-ink: #1e2330;
+				--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+				--serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif;
+				--mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+			}
+
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--paper: #14171e;
+					--ink: #e8eaee;
+					--muted: #9aa1b0;
+					--rule: #2b303b;
+					--well: #1c2029;
+					--marker: rgb(255 214 10 / 0.26);
+					--marker-ink: #ffe99a;
+				}
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			html {
+				background: var(--paper);
+				color: var(--ink);
+				font: 17px/1.55 var(--sans);
+				-webkit-text-size-adjust: 100%;
+				text-size-adjust: 100%;
+			}
+
+			body {
+				margin: 0;
+			}
+
+			a {
+				color: inherit;
+				text-decoration-thickness: 1px;
+				text-underline-offset: 0.2em;
+			}
+
+			a:hover {
+				text-decoration-thickness: 2px;
+			}
+
+			:focus-visible {
+				outline: 2px solid var(--ink);
+				outline-offset: 3px;
+				border-radius: 2px;
+			}
+
+			code,
+			pre {
+				font-family: var(--mono);
+				font-size: 0.88em;
+			}
+
+			pre code {
+				font-size: inherit;
+			}
+
+			mark {
+				background: var(--marker);
+				color: var(--marker-ink);
+				padding: 0 0.12em;
+				border-radius: 0.18em;
+				-webkit-box-decoration-break: clone;
+				box-decoration-break: clone;
+			}
+
+			.page {
+				max-width: 64rem;
+				margin: 0 auto;
+				padding: 0 1.5rem;
+			}
+
+			.bar {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				padding: 1.25rem 0;
+			}
+
+			.wordmark {
+				font-weight: 700;
+				font-size: 1.3rem;
+				letter-spacing: -0.02em;
+				text-decoration: none;
+			}
+
+			.bar nav {
+				display: flex;
+				gap: 1.5rem;
+			}
+
+			.intro {
+				padding: 4.5rem 0 3rem;
+				max-width: 46rem;
+			}
+
+			h1 {
+				margin: 0;
+				font-size: clamp(2.1rem, 5.2vw, 3.4rem);
+				line-height: 1.08;
+				letter-spacing: -0.025em;
+				font-weight: 700;
+				text-wrap: balance;
+			}
+
+			.lede {
+				margin: 1.25rem 0 2rem;
+				font-size: 1.2rem;
+				color: var(--muted);
+				max-width: 36rem;
+				text-wrap: pretty;
+			}
+
+			.install {
+				display: inline-flex;
+				align-items: center;
+				gap: 1rem;
+				padding: 0.6rem 0.6rem 0.6rem 1rem;
+				background: var(--well);
+				border-radius: 8px;
+				font-size: 1.05rem;
+			}
+
+			.install code::before {
+				content: "$ ";
+				color: var(--muted);
+			}
+
+			button {
+				font: inherit;
+				font-size: 0.9rem;
+				color: var(--ink);
+				background: var(--paper);
+				border: 1px solid var(--rule);
+				border-radius: 6px;
+				padding: 0.35rem 0.8rem;
+				cursor: pointer;
+			}
+
+			button:hover {
+				border-color: var(--muted);
+			}
+
+			.specimen {
+				padding: 2.5rem 0 3.5rem;
+				border-top: 1px solid var(--rule);
+			}
+
+			.specimen-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem 2rem;
+				margin-bottom: 1.5rem;
+			}
+
+			.call {
+				margin: 0;
+				font-size: 1.15rem;
+			}
+
+			.counts {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.35rem;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+
+			.counts legend {
+				float: left;
+				margin-right: 0.5rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+			}
+
+			.counts label {
+				position: relative;
+			}
+
+			.counts input {
+				position: absolute;
+				opacity: 0;
+				inset: 0;
+				margin: 0;
+				cursor: pointer;
+			}
+
+			.counts span {
+				display: block;
+				min-width: 2.4rem;
+				padding: 0.3rem 0.55rem;
+				text-align: center;
+				font-variant-numeric: tabular-nums;
+				border: 1px solid var(--rule);
+				border-radius: 6px;
+			}
+
+			.counts input:checked + span {
+				background: var(--marker);
+				color: var(--marker-ink);
+				border-color: transparent;
+				font-weight: 600;
+			}
+
+			.counts input:focus-visible + span {
+				outline: 2px solid var(--ink);
+				outline-offset: 2px;
+			}
+
+			table {
+				width: 100%;
+				border-collapse: collapse;
+			}
+
+			th {
+				text-align: left;
+				font-weight: 400;
+				color: var(--muted);
+				font-size: 0.9rem;
+				padding: 0 0 0.5rem;
+			}
+
+			td {
+				padding: 0.55rem 0;
+				border-top: 1px solid var(--rule);
+				vertical-align: baseline;
+			}
+
+			.locale,
+			.category {
+				width: 6.5rem;
+				padding-right: 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+			}
+
+			.text {
+				font-family: var(--serif);
+				font-size: clamp(1.35rem, 3.2vw, 2rem);
+				line-height: 1.25;
+			}
+
+			.text[dir="rtl"] {
+				text-align: left;
+			}
+
+			.caption {
+				margin: 1rem 0 0;
+				color: var(--muted);
+				max-width: 40rem;
+			}
+
+			h2 {
+				margin: 0 0 1.5rem;
+				font-size: 1.6rem;
+				letter-spacing: -0.015em;
+			}
+
+			.reasons,
+			.start {
+				padding: 3rem 0;
+				border-top: 1px solid var(--rule);
+			}
+
+			.reasons dl {
+				margin: 0;
+			}
+
+			.reasons dl > div {
+				display: grid;
+				grid-template-columns: minmax(12rem, 1fr) 2.4fr;
+				gap: 0.25rem 2.5rem;
+				padding: 1.25rem 0;
+			}
+
+			.reasons dl > div + div {
+				border-top: 1px solid var(--rule);
+			}
+
+			.reasons dt {
+				font-weight: 650;
+				font-size: 1.15rem;
+			}
+
+			.reasons dd {
+				margin: 0;
+				max-width: 40rem;
+			}
+
+			.reasons p {
+				margin: 0 0 0.85rem;
+			}
+
+			pre {
+				margin: 0;
+				padding: 0.9rem 1rem;
+				background: var(--well);
+				border-radius: 8px;
+				overflow-x: auto;
+				line-height: 1.6;
+			}
+
+			.pair {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 0.75rem;
+			}
+
+			.start pre {
+				max-width: 40rem;
+				margin-bottom: 1.25rem;
+			}
+
+			.start p {
+				margin: 0;
+			}
+
+			footer {
+				padding: 2rem 0 3rem;
+				border-top: 1px solid var(--rule);
+				color: var(--muted);
+			}
+
+			footer p {
+				margin: 0;
+			}
+
+			@media (max-width: 44rem) {
+				.intro {
+					padding: 2.5rem 0 2rem;
+				}
+
+				.install {
+					display: flex;
+					justify-content: space-between;
+				}
+
+				.locale,
+				.category {
+					width: 5rem;
+				}
+
+				.reasons dl > div {
+					grid-template-columns: 1fr;
+				}
+
+				.pair {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="page">
+			<header class="bar">
+				<a class="wordmark" href="/">hl</a>
+				<nav aria-label="Project">
+					<a href="https://github.com/anyknown-com/hl">GitHub</a>
+					<a href="https://www.npmjs.com/package/@anyknown/hl">npm</a>
+				</nav>
+			</header>
+
+			<main>
+				<section class="intro">
+					<h1>Typed interface text for web and Swift apps, served from one bucket.</h1>
+					<p class="lede">
+						No server. Your app ships its text and shows it at once. Fixes you publish reach it
+						through your CDN.
+					</p>
+					<div class="install">
+						<code id="install">npm i @anyknown/hl</code>
+						<button type="button" id="copy">Copy</button>
+					</div>
+				</section>
+
+				<section class="specimen" aria-label="One message in nine languages">
+					<div class="specimen-head">
+						<p class="call">
+							<code>m.home.inbox({ count: <mark id="count">3</mark> })</code>
+						</p>
+						<fieldset class="counts">
+							<legend>count</legend>
+							<label><input type="radio" name="count" value="0" /><span>0</span></label>
+							<label><input type="radio" name="count" value="1" /><span>1</span></label>
+							<label><input type="radio" name="count" value="2" /><span>2</span></label>
+							<label><input type="radio" name="count" value="3" checked /><span>3</span></label>
+							<label><input type="radio" name="count" value="5" /><span>5</span></label>
+							<label><input type="radio" name="count" value="11" /><span>11</span></label>
+							<label><input type="radio" name="count" value="21" /><span>21</span></label>
+							<label><input type="radio" name="count" value="100" /><span>100</span></label>
+						</fieldset>
+					</div>
+					<table>
+						<thead>
+							<tr>
+								<th scope="col" class="locale">Locale</th>
+								<th scope="col" class="category">Plural form</th>
+								<th scope="col">Text</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr data-locale="en">
+								<td class="locale">en</td>
+								<td class="category">other</td>
+								<td class="text" lang="en"><mark>3</mark> messages</td>
+							</tr>
+							<tr data-locale="fr">
+								<td class="locale">fr</td>
+								<td class="category">other</td>
+								<td class="text" lang="fr"><mark>3</mark> messages</td>
+							</tr>
+							<tr data-locale="de">
+								<td class="locale">de</td>
+								<td class="category">other</td>
+								<td class="text" lang="de"><mark>3</mark> Nachrichten</td>
+							</tr>
+							<tr data-locale="es">
+								<td class="locale">es</td>
+								<td class="category">other</td>
+								<td class="text" lang="es"><mark>3</mark> mensajes</td>
+							</tr>
+							<tr data-locale="ru">
+								<td class="locale">ru</td>
+								<td class="category">few</td>
+								<td class="text" lang="ru"><mark>3</mark> сообщения</td>
+							</tr>
+							<tr data-locale="ar">
+								<td class="locale">ar</td>
+								<td class="category">few</td>
+								<td class="text" lang="ar" dir="rtl"><mark>3</mark> رسائل</td>
+							</tr>
+							<tr data-locale="ja">
+								<td class="locale">ja</td>
+								<td class="category">other</td>
+								<td class="text" lang="ja"><mark>3</mark>件のメッセージ</td>
+							</tr>
+							<tr data-locale="ko">
+								<td class="locale">ko</td>
+								<td class="category">other</td>
+								<td class="text" lang="ko">메시지 <mark>3</mark>개</td>
+							</tr>
+							<tr data-locale="zh-Hant">
+								<td class="locale">zh-Hant</td>
+								<td class="category">other</td>
+								<td class="text" lang="zh-Hant"><mark>3</mark> 則訊息</td>
+							</tr>
+						</tbody>
+					</table>
+					<p class="caption">
+						One key, nine catalogs. Each line picks its plural form with the CLDR rules of its locale,
+						as hl does at runtime. Pick a count to see the forms change.
+					</p>
+				</section>
+
+				<section class="reasons" aria-labelledby="why">
+					<h2 id="why">Why hl</h2>
+					<dl>
+						<div>
+							<dt>One bucket, no server</dt>
+							<dd>
+								<p>
+									<code>hl publish</code> uploads plain JSON to Cloudflare R2 or any S3-compatible store.
+									A CDN serves it. Bundles never change, and a small manifest names the current ones.
+								</p>
+								<p>
+									Apps ship their text bundled, so they work offline. An old publish never replaces text
+									that a newer app build ships.
+								</p>
+							</dd>
+						</div>
+
+						<div>
+							<dt>Typed keys in TypeScript and Swift</dt>
+							<dd>
+								<p>
+									<code>hl build</code> generates accessors from your catalog. A wrong key or a missing
+									argument fails the compile.
+								</p>
+								<div class="pair">
+									<pre aria-label="TypeScript"><code>m.home.greeting({ name: "Ada" })</code></pre>
+									<pre aria-label="Swift"><code>L.Home.greeting(name: "Ada")</code></pre>
+								</div>
+							</dd>
+						</div>
+
+						<div>
+							<dt>AI translation</dt>
+							<dd>
+								<p>
+									<code>hl translate</code> fills missing and stale keys with Claude. Each message must
+									parse and keep the arguments of the source. A key that fails gets one retry.
+								</p>
+								<p>A lock file tracks the source of each translation, so an edit marks it stale.</p>
+							</dd>
+						</div>
+					</dl>
+				</section>
+
+				<section class="start" aria-labelledby="start">
+					<h2 id="start">Start in five minutes</h2>
+					<pre><code>npm i @anyknown/hl
+npx hl check
+git add hl.config.json catalog &amp;&amp; git commit -m "Add hl catalog"
+npx hl build
+npx hl publish --target web</code></pre>
+					<p>
+						<a href="https://github.com/anyknown-com/hl#quick-start">Read the quick start on GitHub</a>
+					</p>
+				</section>
+			</main>
+
+			<footer>
+				<p>
+					Built by <a href="https://anyknown.com">Anyknown</a>. MIT License.
+					<a href="https://github.com/anyknown-com/hl">Source on GitHub</a>.
+				</p>
+			</footer>
+		</div>
+
+		<script>
+			const forms = {
+				en: { one: "# message", other: "# messages" },
+				fr: { one: "# message", many: "# de messages", other: "# messages" },
+				de: { one: "# Nachricht", other: "# Nachrichten" },
+				es: { one: "# mensaje", many: "# de mensajes", other: "# mensajes" },
+				ru: { one: "# сообщение", few: "# сообщения", many: "# сообщений", other: "# сообщения" },
+				ar: {
+					zero: "لا رسائل",
+					one: "رسالة واحدة",
+					two: "رسالتان",
+					few: "# رسائل",
+					many: "# رسالة",
+					other: "# رسالة",
+				},
+				ja: { other: "#件のメッセージ" },
+				ko: { other: "메시지 #개" },
+				"zh-Hant": { other: "# 則訊息" },
+			}
+
+			const marked = (value) => {
+				const mark = document.createElement("mark")
+
+				mark.textContent = value
+
+				return mark
+			}
+
+			const render = (count) => {
+				document.getElementById("count").textContent = String(count)
+
+				for (const row of document.querySelectorAll("[data-locale]")) {
+					const locale = row.dataset.locale
+					const category = new Intl.PluralRules(locale).select(count)
+					const template = forms[locale][category] ?? forms[locale].other
+					const number = new Intl.NumberFormat(locale).format(count)
+					const pieces = template.split("#").flatMap((piece) => [marked(number), piece]).slice(1)
+
+					row.querySelector(".category").textContent = category
+					row.querySelector(".text").replaceChildren(...pieces)
+				}
+			}
+
+			document.querySelector(".counts").addEventListener("change", (event) => {
+				render(Number(event.target.value))
+			})
+
+			document.getElementById("copy").addEventListener("click", async (event) => {
+				await navigator.clipboard.writeText(document.getElementById("install").textContent)
+				event.target.textContent = "Copied"
+				setTimeout(() => (event.target.textContent = "Copy"), 1500)
+			})
+
+			render(3)
+		</script>
+	</body>
+</html>
