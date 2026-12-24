@@ -16,9 +16,9 @@ struct HLStoreTests {
     private let suite = "HLStoreTests-\(UUID().uuidString)"
     private let sam: [String: MessageValue] = ["name": .string("Sam")]
 
-    private func make(_ server: StubServer) throws -> HLStore {
+    private func make(_ server: StubServer, defaults own: UserDefaults? = nil) throws -> HLStore {
         let bundled = directory.appending(path: "bundled")
-        let defaults = try #require(UserDefaults(suiteName: suite))
+        let defaults = try own ?? #require(UserDefaults(suiteName: suite))
         let store = HLStore()
         try FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
 
@@ -70,6 +70,30 @@ struct HLStoreTests {
 
         #expect(store.format("app.hi", sam) == "こんにちは Sam")
         #expect(server.requests.map { $0.url?.path } == ["/demo/app/manifest.json"])
+    }
+
+    /// SwiftUI's observer of the defaults waits for the main thread, which may read a message at that moment.
+    @Test func anObserverOfTheStoredChoiceCanWaitForAThreadThatReads() async throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let store = try make(StubServer(), defaults: defaults)
+        let reads = OSAllocatedUnfairLock(initialState: [Bool]())
+        let observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: defaults, queue: nil
+        ) { _ in
+            let done = DispatchSemaphore(value: 0)
+            Thread.detachNewThread {
+                _ = store.format("app.later")
+                done.signal()
+            }
+            let finished = done.wait(timeout: .now() + 5) == .success
+            reads.withLock { $0.append(finished) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        await store.setLocale("en")
+
+        #expect(reads.withLock { !$0.isEmpty && $0.allSatisfy(\.self) })
+        #expect(store.locale == "en")
     }
 
     @Test func configuredIfNeededKeepsAnEarlierConfigure() throws {
