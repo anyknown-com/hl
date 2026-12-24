@@ -79,11 +79,16 @@ public final class HLStore: Observable, @unchecked Sendable {
     }
 
     public func setLocale(_ locale: String?) async {
+        // The write runs the observers of the defaults at once. SwiftUI's waits for a thread that may read a message now,
+        // so the write must not hold the lock.
+        if let configuration = lock.withLock({ configuration }) {
+            configuration.defaults.set(locale, forKey: configuration.choiceKey)
+        }
+
         registrar.withMutation(of: self, keyPath: \.locale) {
             lock.withLock {
                 guard let configuration else { return }
 
-                configuration.defaults.set(locale, forKey: configuration.choiceKey)
                 negotiateLocale(configuration)
             }
         }
